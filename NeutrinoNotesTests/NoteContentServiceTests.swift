@@ -44,6 +44,8 @@ final class NoteContentServiceTests: XCTestCase {
         let decrypted = try sut.decrypt(data: encrypted, dek: dek)
 
         XCTAssertEqual(decrypted, "# Hello\n\nWorld")
+        // Every save is NEB1, the chunked format every client reads (neutrino#350).
+        XCTAssertTrue(encrypted.starts(with: DriveFileCrypto.neb1Magic))
     }
 
     /// Another client may write the body as NEB1, the chunked format (neutrino#318).

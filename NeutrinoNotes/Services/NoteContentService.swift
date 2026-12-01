@@ -290,14 +290,14 @@ final class NoteContentService: ObservableObject {
 
     // MARK: - Crypto Helpers (internal for unit testing)
 
-    /// Encrypts `text` as [24-byte header][ciphertext] using XChaCha20-Poly1305 secretstream.
+    /// Encrypts `text` as a NEB1 file body.
+    ///
+    /// Saves are NEB1 (`neutrino/agent_docs/chunked-file-encryption.md`, #350), which every client
+    /// reads through ``DriveFileCrypto/decrypt(_:dek:chunkSize:)``. `xcss` is no longer used; it stays
+    /// so the callers need not change.
     func encrypt(text: String, dek: Bytes, xcss: SecretStream.XChaCha20Poly1305) throws -> Data {
-        guard let stream = xcss.initPush(secretKey: dek) else { throw NoteContentError.encryptionFailed }
-        let header = stream.header()
-        guard let cipher = stream.push(message: Array(text.utf8), tag: .FINAL) else {
-            throw NoteContentError.encryptionFailed
-        }
-        return Data(header + cipher)
+        do { return try DriveFileCrypto.encryptNEB1(Data(text.utf8), dek: dek) }
+        catch { throw NoteContentError.encryptionFailed }
     }
 
     /// Reverses `encrypt(text:dek:xcss:)`.
