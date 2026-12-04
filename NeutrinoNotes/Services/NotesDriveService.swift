@@ -59,8 +59,10 @@ final class NotesDriveService: ObservableObject {
     /// Seed state for unit tests — bypasses the network entirely.
     convenience init(myNotes: [NoteItem] = [], trash: [NoteItem] = [],
                      starred: [NoteItem] = [], recents: [NoteItem] = [],
-                     shared: [NoteItem] = []) {
+                     shared: [NoteItem] = [], indexed: [NoteItem] = []) {
         self.init()
+        self.indexedNotes = indexed.filter { $0.type == .file }
+        self.indexedFolders = indexed.filter { $0.type == .folder }
         self.allItems = myNotes
         self.trashItems = trash
         self.starredItems = starred
@@ -239,6 +241,14 @@ final class NotesDriveService: ObservableObject {
     /// folders somebody actually opened.
     @Published private(set) var indexedNotes: [NoteItem] = []
 
+    /// Every folder the walk below reached — what search needs to find a folder by name, and to
+    /// tell which folder a note found by search lives in.
+    @Published private(set) var indexedFolders: [NoteItem] = []
+
+    /// True while `loadNoteIndex` is walking the drive, so search can say its results are still
+    /// coming in rather than present a partial list as the whole answer.
+    @Published private(set) var isLoadingNoteIndex = false
+
     /// When `indexedNotes` was last rebuilt, so opening five notes in a row doesn't walk the drive
     /// five times.
     private var noteIndexLoadedAt: Date?
@@ -280,8 +290,11 @@ final class NotesDriveService: ObservableObject {
             return
         }
         guard let rootID = currentUserId() else { return }
+        isLoadingNoteIndex = true
+        defer { isLoadingNoteIndex = false }
 
         var notes: [NoteItem] = []
+        var folders: [NoteItem] = []
         var pending: [String] = [rootID]
         var visited: Set<String> = [rootID]
         var requests = 0
@@ -300,6 +313,7 @@ final class NotesDriveService: ObservableObject {
             notes.append(contentsOf: response.files.map { NoteItem(file: $0) })
             for folder in response.folders where visited.insert(folder.id).inserted {
                 pending.append(folder.id)
+                folders.append(NoteItem(folder: folder))
             }
         }
 
@@ -307,6 +321,7 @@ final class NotesDriveService: ObservableObject {
             logger.error("loadNoteIndex: stopped at \(Self.noteIndexFolderBudget) folders — index is partial, \(pending.count) folder(s) unvisited")
         }
         indexedNotes = notes
+        indexedFolders = folders
         noteIndexLoadedAt = Date()
         logger.debug("loadNoteIndex: \(notes.count) note(s) across \(requests) folder listing(s)")
     }
@@ -315,6 +330,68 @@ final class NotesDriveService: ObservableObject {
     /// trashed, since all three change what a `[[title]]` resolves to.
     func invalidateNoteIndex() {
         noteIndexLoadedAt = nil
+    }
+
+    // MARK: - Search
+
+    /// The items of `section` whose names match `query`, best match first. See `NoteSearch`.
+    ///
+    /// My Notes searches the whole drive — the index walk plus whatever folders this session has
+    /// opened — not just the folder on screen; `scopeFolderID` narrows it to one folder's subtree,
+    /// which is what a search started inside a folder means. Shared and Trash are flat listings
+    /// the server returns whole, so their search is a filter over them.
+    func search(_ query: String, in section: NotesSection, within scopeFolderID: String? = nil) -> [NoteItem] {
+        switch section {
+        case .myNotes:
+            let candidates = myNotesSearchCandidates()
+            var parents: [String: String] = [:]
+            for folder in candidates where folder.type == .folder {
+                if let parentID = folder.parentID { parents[folder.id] = parentID }
+            }
+            return NoteSearch.results(for: query, in: candidates, within: scopeFolderID,
+                                      parentOf: { parents[$0] })
+        case .shared:
+            return NoteSearch.results(for: query, in: sharedItems)
+        case .trash:
+            return NoteSearch.results(for: query, in: trashItems)
+        case .tags:
+            return []
+        }
+    }
+
+    /// Everything in My Notes this device knows of. The browser cache wins over the index where
+    /// both hold an item, because it is the one rename, move and create write through to; items
+    /// in the Trash are left out even if the index hasn't caught up with their trashing yet.
+    private func myNotesSearchCandidates() -> [NoteItem] {
+        var byID: [String: NoteItem] = [:]
+        for item in indexedFolders + indexedNotes + allItems where !item.isTrashed {
+            byID[item.id] = item
+        }
+        for item in trashItems { byID[item.id] = nil }
+        return Array(byID.values)
+    }
+
+    /// The name of the folder an item found by search lives in, for its row's location label —
+    /// `nil` for the root of My Notes and for folders this device hasn't seen.
+    func folderName(id: String?) -> String? {
+        guard let id else { return nil }
+        return allItems.first(where: { $0.id == id && $0.type == .folder })?.name
+            ?? indexedFolders.first(where: { $0.id == id })?.name
+    }
+
+    /// Takes a trashed item — and, for a folder, everything the index holds beneath it — out of the
+    /// index, so search stops offering it before the next walk.
+    private func removeFromNoteIndex(_ itemID: String) {
+        var doomed: Set<String> = [itemID]
+        var grew = true
+        while grew {
+            let children = (indexedFolders + indexedNotes)
+                .filter { $0.parentID.map(doomed.contains) == true && !doomed.contains($0.id) }
+            grew = !children.isEmpty
+            doomed.formUnion(children.map(\.id))
+        }
+        indexedFolders.removeAll { doomed.contains($0.id) }
+        indexedNotes.removeAll { doomed.contains($0.id) }
     }
 
     // MARK: - Mutations (fire-and-forget, optimistic)
@@ -461,6 +538,7 @@ final class NotesDriveService: ObservableObject {
             }
         } else if let idx = index(of: itemID) {
             let item = allItems.remove(at: idx)
+            removeFromNoteIndex(itemID)
             logger.debug("delete (trash): id=\(itemID, privacy: .public) name=\(item.name, privacy: .public)")
             trashItems.append(NoteItem(
                 id: item.id, name: item.name, type: item.type,
@@ -520,6 +598,8 @@ final class NotesDriveService: ObservableObject {
         logger.debug("restore: id=\(itemID, privacy: .public) name=\(item.name, privacy: .public)")
         item.isTrashed = false
         allItems.append(item)
+        // A restored folder brings back whatever it held, which only another walk can find.
+        invalidateNoteIndex()
         // A restored item keeps whatever star it had when it was trashed, so Favorites gets it back.
         if item.isStarred { applyStarred(item) }
         Task {

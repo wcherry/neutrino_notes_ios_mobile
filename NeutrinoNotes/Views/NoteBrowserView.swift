@@ -37,6 +37,8 @@ struct NoteBrowserView: View {
     @State private var itemToTag: NoteItem?
     /// Epic 22: the item whose sharing is being managed.
     @State private var itemToShare: NoteItem?
+    /// Issue #6: the browser's search field.
+    @State private var searchText = ""
 
     // MARK: - Computed
 
@@ -47,6 +49,29 @@ struct NoteBrowserView: View {
         let items = notesDriveService.items(in: section, parentID: parentID)
         guard FeatureFlags.organization, section == .myNotes || section == .shared else { return items }
         return pinStore.sorted(items)
+    }
+
+    /// Tags browse tags, not items, and `TagsView` owns that section — it never reaches here, but
+    /// the switch is exhaustive.
+    private var isSearchEnabled: Bool {
+        FeatureFlags.search && section != .tags
+    }
+
+    private var searchQuery: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// True while there is a query to answer, so results replace the folder listing.
+    private var isSearchActive: Bool {
+        isSearchEnabled && !searchQuery.isEmpty
+    }
+
+    private var searchResults: [NoteItem] {
+        notesDriveService.search(searchQuery, in: section, within: parentID)
+    }
+
+    private var searchPrompt: String {
+        parentID == nil ? "Search \(section.rawValue)" : "Search \(navigationTitle)"
     }
 
     private var navigationTitle: String {
@@ -60,7 +85,9 @@ struct NoteBrowserView: View {
 
     var body: some View {
         Group {
-            if notesDriveService.isLoading && currentItems.isEmpty {
+            if isSearchActive {
+                searchResultsView
+            } else if notesDriveService.isLoading && currentItems.isEmpty {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if currentItems.isEmpty {
@@ -72,8 +99,15 @@ struct NoteBrowserView: View {
         .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.large)
         .toolbar { toolbarContent }
+        .modifier(NoteSearchModifier(isEnabled: isSearchEnabled, text: $searchText, prompt: searchPrompt))
         .task(id: "\(section.rawValue)-\(parentID ?? "root")") {
             await notesDriveService.loadSection(section, parentID: parentID)
+        }
+        // My Notes is only ever loaded one folder at a time, so the first search walks the drive
+        // for the rest. The walk is cached for a minute and dropped on rename, trash and restore.
+        .task(id: isSearchActive) {
+            guard isSearchActive, section == .myNotes else { return }
+            await notesDriveService.loadNoteIndex()
         }
         .alert("Error", isPresented: Binding(
             get: { notesDriveService.error != nil },
@@ -152,6 +186,73 @@ struct NoteBrowserView: View {
         .refreshable {
             await notesDriveService.loadSection(section, parentID: parentID)
         }
+    }
+
+    // MARK: - Search Results
+
+    @ViewBuilder
+    private var searchResultsView: some View {
+        let results = searchResults
+        let isIndexing = section == .myNotes && notesDriveService.isLoadingNoteIndex
+        if results.isEmpty && isIndexing {
+            ProgressView("Searching all folders\u{2026}")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if results.isEmpty {
+            searchEmptyStateView
+        } else {
+            List {
+                Section {
+                    ForEach(results) { item in
+                        searchResultRow(for: item)
+                    }
+                } footer: {
+                    if isIndexing {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text("Searching all folders\u{2026}")
+                        }
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+        }
+    }
+
+    /// A search hit. Shared and Trash results come out of the very listing the section shows, so
+    /// they get the full row with its actions. A My Notes hit may come from a folder this session
+    /// never opened, which the rename, move and delete paths can't reach, so it is a plain link
+    /// labelled with its folder — open it, and its actions are there.
+    @ViewBuilder
+    private func searchResultRow(for item: NoteItem) -> some View {
+        if section == .myNotes {
+            NavigationLink(value: item) {
+                NoteRowView(item: item,
+                            offlineBadge: offlineBadge(for: item),
+                            isPinned: FeatureFlags.organization && pinStore.isPinned(item.id),
+                            location: notesDriveService.folderName(id: item.parentID) ?? section.rawValue)
+            }
+        } else {
+            noteRow(for: item)
+        }
+    }
+
+    private var searchEmptyStateView: some View {
+        VStack(spacing: 16) {
+            Spacer()
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 60))
+                .foregroundStyle(.secondary)
+            Text("No Results")
+                .font(.title2)
+                .fontWeight(.semibold)
+            Text("No note or folder names match \u{201C}\(searchQuery)\u{201D}.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder
@@ -530,6 +631,24 @@ struct NoteBrowserView: View {
             onNoteCreated(item)
         } catch {
             createNoteError = error.localizedDescription
+        }
+    }
+}
+
+// MARK: - NoteSearchModifier
+
+/// Applies `.searchable` only when `isEnabled`, mirroring Drive's `MyDriveSearchModifier`, so the
+/// field disappears entirely with `FeatureFlags.search` off.
+private struct NoteSearchModifier: ViewModifier {
+    let isEnabled: Bool
+    @Binding var text: String
+    let prompt: String
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.searchable(text: $text, prompt: prompt)
+        } else {
+            content
         }
     }
 }

@@ -21,6 +21,7 @@ A secure, offline-capable Markdown editor for the Neutrino ecosystem. Built with
 | Epic 6 | Markdown Rendering | COMPLETE |
 | Epic 9 | Offline Editing | COMPLETE |
 | Epic 10 | Version History | COMPLETE |
+| Epic 11 | Search | PARTIAL — names only; body search not started |
 | Epic 12 | Organization | COMPLETE |
 | Epic 22 | Sharing & Permissions | COMPLETE |
 | Phase 8 | App Lock (Face ID / Touch ID) | COMPLETE |

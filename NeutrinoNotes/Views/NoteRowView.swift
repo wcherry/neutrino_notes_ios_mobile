@@ -28,6 +28,9 @@ struct NoteRowView: View {
     /// Epic 22: folders shared *with* this account can't be opened — Drive's folder listings are
     /// owner-scoped — so their rows drop the chevron rather than promise a screen that 404s.
     var showsDisclosure: Bool = true
+    /// Where the item lives, shown ahead of its size and date. Set only for search results, which
+    /// gather items from every folder; a folder listing doesn't need it.
+    var location: String? = nil
 
     // MARK: - Body
 
@@ -79,6 +82,9 @@ struct NoteRowView: View {
 
     private var subtitleText: String {
         var parts: [String] = []
+        if let location {
+            parts.append("in \(location)")
+        }
         if let size = item.size {
             parts.append(formattedSize(size))
         }
@@ -149,6 +155,7 @@ struct NoteRowView: View {
 
     private var accessibilityDescription: String {
         var components = [item.name]
+        if let location { components.append("in \(location)") }
         if item.type == .folder {
             components.append("Folder")
         } else if let size = item.size {

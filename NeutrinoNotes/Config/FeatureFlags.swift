@@ -61,4 +61,10 @@ enum FeatureFlags {
     /// hidden and neither the lock screen nor the app-switcher privacy shield is ever presented,
     /// regardless of what the user previously turned on.
     static let appLock: Bool = true
+
+    /// Set to true to show a search field on My Notes, Shared and Trash that finds notes and
+    /// folders by name. My Notes searches the whole drive, not only the folder on screen; inside a
+    /// folder it searches that folder's subtree. Names only — note bodies are end-to-end encrypted,
+    /// and searching them is the rest of Epic 11 (`agent_docs/plans/feat-epic-11-search.md`).
+    static let search: Bool = true
 }
