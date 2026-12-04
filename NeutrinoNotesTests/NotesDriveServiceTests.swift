@@ -486,3 +486,81 @@ final class NotesDriveServiceTests: XCTestCase {
         XCTAssertEqual(sut.item(id: "f1")?.isShared, false)
     }
 }
+
+// MARK: - Search (issue #6)
+
+@MainActor
+final class NotesDriveServiceSearchTests: XCTestCase {
+
+    private func item(_ id: String, _ name: String, _ type: NoteItem.ItemType = .file,
+                      parent: String? = nil, trashed: Bool = false) -> NoteItem {
+        NoteItem(id: id, name: name, type: type, parentID: parent,
+                 size: type == .file ? 1 : nil, modifiedAt: Date(), isTrashed: trashed,
+                 mimeType: type == .file ? NoteItem.markdownMIME : nil)
+    }
+
+    func test_search_myNotesFindsNotesInFoldersNeverOpened() {
+        let sut = NotesDriveService(myNotes: [item("top", "Inbox.md")],
+                                    indexed: [item("f", "Archive", .folder),
+                                              item("deep", "Old inbox.md", parent: "f")])
+
+        XCTAssertEqual(Set(sut.search("inbox", in: .myNotes).map(\.id)), ["top", "deep"])
+    }
+
+    func test_search_myNotesPrefersTheBrowserCacheOverTheIndex() {
+        let sut = NotesDriveService(myNotes: [item("n", "Renamed.md")],
+                                    indexed: [item("n", "Original.md")])
+
+        XCTAssertEqual(sut.search("renamed", in: .myNotes).map(\.id), ["n"])
+        XCTAssertTrue(sut.search("original", in: .myNotes).isEmpty)
+    }
+
+    func test_search_myNotesLeavesOutTrashedItems() {
+        let sut = NotesDriveService(trash: [item("n", "Gone.md", trashed: true)],
+                                    indexed: [item("n", "Gone.md")])
+
+        XCTAssertTrue(sut.search("gone", in: .myNotes).isEmpty)
+    }
+
+    func test_search_trashingAFolderDropsItsIndexedContents() {
+        let folder = item("f", "Old", .folder)
+        let sut = NotesDriveService(myNotes: [folder],
+                                    indexed: [folder,
+                                              item("sub", "Sub", .folder, parent: "f"),
+                                              item("n", "Old idea.md", parent: "sub")])
+
+        sut.delete(itemID: "f")
+
+        XCTAssertTrue(sut.search("old", in: .myNotes).isEmpty)
+        XCTAssertTrue(sut.indexedNotes.isEmpty)
+        XCTAssertTrue(sut.indexedFolders.isEmpty)
+    }
+
+    func test_search_withinAFolderSearchesItsSubtree() {
+        let sut = NotesDriveService(indexed: [item("f", "Work", .folder),
+                                              item("in", "Plan.md", parent: "f"),
+                                              item("out", "Plan B.md")])
+
+        XCTAssertEqual(sut.search("plan", in: .myNotes, within: "f").map(\.id), ["in"])
+    }
+
+    func test_search_sharedAndTrashFilterTheirOwnListings() {
+        let sut = NotesDriveService(myNotes: [item("mine", "Recipe.md")],
+                                    trash: [item("t", "Recipe old.md", trashed: true)],
+                                    shared: [item("s", "Recipe from Sam.md")])
+
+        XCTAssertEqual(sut.search("recipe", in: .shared).map(\.id), ["s"])
+        XCTAssertEqual(sut.search("recipe", in: .trash).map(\.id), ["t"])
+        XCTAssertTrue(sut.search("recipe", in: .tags).isEmpty)
+    }
+
+    func test_folderName_readsBrowserCacheThenIndex() {
+        let sut = NotesDriveService(myNotes: [item("a", "Loaded", .folder)],
+                                    indexed: [item("b", "Walked", .folder)])
+
+        XCTAssertEqual(sut.folderName(id: "a"), "Loaded")
+        XCTAssertEqual(sut.folderName(id: "b"), "Walked")
+        XCTAssertNil(sut.folderName(id: nil))
+        XCTAssertNil(sut.folderName(id: "missing"))
+    }
+}

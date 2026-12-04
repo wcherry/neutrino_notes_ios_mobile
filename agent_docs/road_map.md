@@ -297,16 +297,19 @@ Users can recover earlier revisions.
 
 Phase 4 — Search & Organization
 
-⬜ Epic 11 — Search
+🟡 Epic 11 — Search
 
 Reuse existing search APIs where appropriate while maintaining a local index for offline content.
 
 Search
 
-* ⬜ Title
-* ⬜ Markdown body
+* ✅ Title — a search field on My Notes, Shared and Trash (issue #6) matching note and folder
+  names, case- and diacritic-insensitively, over a device-side walk of the drive (the same one the
+  `[[` picker uses), so a note in a folder nobody has opened this session is still found. Nothing is
+  sent to the server that its listings don't already return
+* ⬜ Markdown body — bodies are end-to-end encrypted; see `plans/feat-epic-11-search.md`
 * ⬜ Tags
-* ⬜ Folder
+* ✅ Folder — folders match by name, and a search started inside a folder covers its subtree
 * ⬜ Favorites
 
 Milestone
