@@ -105,3 +105,19 @@ final class LinksServiceTests: XCTestCase {
         XCTAssertEqual(raw.systemImage, "doc")
     }
 }
+
+// MARK: - Front Matter Aliases (issue #22)
+
+final class LinksPayloadTests: XCTestCase {
+
+    func test_payload_readsLinksFromTheBodyAndAliasesFromTheFrontMatter() {
+        let note = "---\naliases: [Roadmap, Q3]\nrelated: \"[[Not A Body Link]]\"\n---\n\nSee [[Budget]].\n"
+        let payload = LinksService.payload(for: note)
+        XCTAssertEqual(payload.titles, ["Budget", "Budget.md"])
+        XCTAssertEqual(payload.aliases, ["Roadmap", "Q3"])
+    }
+
+    func test_payload_sendsAnEmptyAliasListForANoteWithoutFrontMatter_soOldAliasesClear() {
+        XCTAssertEqual(LinksService.payload(for: "Just [[Text]]").aliases, [])
+    }
+}

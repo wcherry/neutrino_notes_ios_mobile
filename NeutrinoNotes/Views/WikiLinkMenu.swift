@@ -8,11 +8,11 @@ import SwiftUI
 /// how tall the menu is before it can decide whether it fits below the caret.
 struct WikiLinkMenu: View {
 
-    let suggestions: [NoteItem]
+    let suggestions: [WikiLinkIndex.Suggestion]
     /// The text typed so far, offered as a note to create when it matches nothing that exists.
     /// Nil when creating isn't possible here — offline, or on a note this account can only read.
     let createTitle: String?
-    let onSelect: (NoteItem) -> Void
+    let onSelect: (WikiLinkIndex.Suggestion) -> Void
     let onCreate: (String) -> Void
 
     // MARK: - Metrics
@@ -26,7 +26,7 @@ struct WikiLinkMenu: View {
     }
 
     /// How many rows this menu will draw for a given query — the create row counts.
-    static func rowCount(suggestions: [NoteItem], createTitle: String?) -> Int {
+    static func rowCount(suggestions: [WikiLinkIndex.Suggestion], createTitle: String?) -> Int {
         suggestions.count + (createTitle == nil ? 0 : 1)
     }
 
@@ -35,15 +35,18 @@ struct WikiLinkMenu: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(suggestions) { note in
+                ForEach(suggestions) { suggestion in
                     Button {
-                        onSelect(note)
+                        onSelect(suggestion)
                     } label: {
-                        row(icon: "note.text", title: WikiLink.displayTitle(for: note.name), trailing: nil)
+                        // An alias says which note it stands for (issue #22).
+                        row(icon: suggestion.isAlias ? "arrow.turn.down.right" : "note.text",
+                            title: suggestion.title,
+                            trailing: suggestion.isAlias ? WikiLink.displayTitle(for: suggestion.note.name) : nil)
                     }
                     .buttonStyle(.plain)
 
-                    if note != suggestions.last || createTitle != nil {
+                    if suggestion != suggestions.last || createTitle != nil {
                         Divider().padding(.leading, 44)
                     }
                 }
@@ -96,12 +99,12 @@ struct WikiLinkMenu: View {
 
 #Preview {
     WikiLinkMenu(
-        suggestions: [
+        suggestions: WikiLinkIndex(items: [
             NoteItem(id: "1", name: "Meeting Notes.md", type: .file, parentID: nil, size: 10,
                      modifiedAt: Date(), isTrashed: false, mimeType: NoteItem.markdownMIME),
             NoteItem(id: "2", name: "Project Plan.md", type: .file, parentID: nil, size: 10,
                      modifiedAt: Date(), isTrashed: false, mimeType: NoteItem.markdownMIME),
-        ],
+        ], aliases: ["2": ["Roadmap"]]).suggestions(for: ""),
         createTitle: "Meet",
         onSelect: { _ in },
         onCreate: { _ in }

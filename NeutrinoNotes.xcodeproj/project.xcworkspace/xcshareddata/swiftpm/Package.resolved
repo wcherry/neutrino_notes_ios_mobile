@@ -1,5 +1,4 @@
 {
-  "originHash" : "64007374e748bb697717c85891e6de1716b8ad6cd5836402ca594f9baf656295",
   "pins" : [
     {
       "identity" : "swift-cmark",
@@ -26,6 +25,15 @@
       "state" : {
         "revision" : "cfd195c76882aa9b997560ca7cb95d72fbf5db00",
         "version" : "0.11.0"
+      }
+    },
+    {
+      "identity" : "yams",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/jpsim/Yams",
+      "state" : {
+        "revision" : "3d6871d5b4a5cd519adf233fbb576e0a2af71c17",
+        "version" : "5.4.0"
       }
     }
   ],

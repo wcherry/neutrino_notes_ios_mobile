@@ -100,3 +100,24 @@ final class NoteSearchTests: XCTestCase {
                                            parentOf: { parents[$0] }))
     }
 }
+
+// MARK: - Aliases (issue #22)
+
+final class NoteSearchAliasTests: XCTestCase {
+
+    private func note(_ id: String, _ name: String) -> NoteItem {
+        NoteItem(id: id, name: name, type: .file, parentID: nil, size: 10, modifiedAt: Date(),
+                 isTrashed: false, mimeType: NoteItem.markdownMIME)
+    }
+
+    func test_results_findANoteByAnAlias() {
+        let results = NoteSearch.results(for: "roadmap", in: [note("p", "Plans.md"), note("x", "Other.md")],
+                                         aliases: ["p": ["Roadmap"]])
+        XCTAssertEqual(results.map(\.id), ["p"])
+    }
+
+    func test_rank_isTheBestOfTheNameAndItsAliases() {
+        XCTAssertEqual(NoteSearch.rank(of: note("p", "Misc roadmap notes.md"), terms: ["roadmap"],
+                                       aliases: ["Roadmap"]), 0)
+    }
+}

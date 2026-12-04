@@ -310,6 +310,8 @@ Search
 * ⬜ Markdown body — bodies are end-to-end encrypted; see `plans/feat-epic-11-search.md`
 * ⬜ Tags
 * ✅ Folder — folders match by name, and a search started inside a folder covers its subtree
+* ✅ Aliases — a note's front-matter aliases (issue #22) match like its name, read from
+  `GET /api/v1/links/aliases`
 * ⬜ Favorites
 
 Milestone
@@ -450,6 +452,17 @@ generic link graph (`/api/v1/links/…`), which notes, docs and sheets all share
 * ⚠️ The link titles travel to the server **in the clear** — text out of an encrypted body. Narrow
   (a resolved title is a file name the server already holds) and deliberate; `FeatureFlags.noteLinks`
   is the switch. See `agent_docs/plans/feature-note-links-and-collaboration.md` §3.2
+
+⸻
+
+✅ Front Matter (issue #22, with the web's wcherry/neutrino#257)
+
+* ✅ A `---` YAML block at the top of a note is kept out of the editor and the preview
+* ✅ Properties panel: text, list, number, checkbox and date fields, Add Property, Edit as YAML
+* ✅ Untouched front matter is written back byte for byte; an edit rewrites only its own property
+* ✅ `title` names the note on screen; `tags` sync to Drive tags; `aliases` resolve `[[links]]` and
+  match in search; `created`/`updated` are shown, never written by the app
+* ⚠️ Tag and alias names are plaintext server-side, as note titles are — the trade-off agreed on #257
 
 ⸻
 

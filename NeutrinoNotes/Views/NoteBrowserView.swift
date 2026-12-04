@@ -20,6 +20,7 @@ struct NoteBrowserView: View {
     @EnvironmentObject var noteContentService: NoteContentService
     @EnvironmentObject var offlineStore: OfflineStore
     @EnvironmentObject var pinStore: PinStore
+    @EnvironmentObject var linksService: LinksService
 
     // MARK: - State
 
@@ -67,7 +68,8 @@ struct NoteBrowserView: View {
     }
 
     private var searchResults: [NoteItem] {
-        notesDriveService.search(searchQuery, in: section, within: parentID)
+        notesDriveService.search(searchQuery, in: section, within: parentID,
+                                 aliases: linksService.aliasesByFileID)
     }
 
     private var searchPrompt: String {
@@ -106,8 +108,11 @@ struct NoteBrowserView: View {
         // My Notes is only ever loaded one folder at a time, so the first search walks the drive
         // for the rest. The walk is cached for a minute and dropped on rename, trash and restore.
         .task(id: isSearchActive) {
-            guard isSearchActive, section == .myNotes else { return }
-            await notesDriveService.loadNoteIndex()
+            guard isSearchActive else { return }
+            // Front-matter aliases (issue #22) are names too, and the server keeps them for links.
+            async let aliases: Void = linksService.loadAliases()
+            if section == .myNotes { await notesDriveService.loadNoteIndex() }
+            await aliases
         }
         .alert("Error", isPresented: Binding(
             get: { notesDriveService.error != nil },
@@ -665,5 +670,6 @@ private struct NoteSearchModifier: ViewModifier {
             .environmentObject(TagsService())
             .environmentObject(PinStore())
             .environmentObject(SharingService())
+            .environmentObject(LinksService())
     }
 }
