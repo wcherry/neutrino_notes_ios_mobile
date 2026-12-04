@@ -104,6 +104,15 @@ final class TagsService: ObservableObject {
         isLoading = false
     }
 
+    /// `loadTags()` for a caller that needs to know it failed: front-matter tag sync (issue #22)
+    /// must not create a tag it couldn't see was already there.
+    @discardableResult
+    func fetchAllTags() async throws -> [NoteTag] {
+        let response: APIListTagsResponse = try await get("/api/v1/drive/tags")
+        tags = response.tags.sorted(by: NoteTag.byName)
+        return tags
+    }
+
     // MARK: - Tag CRUD
 
     /// Creates a tag and returns it. A 409 means the name is taken, which callers surface as a

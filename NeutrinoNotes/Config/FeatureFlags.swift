@@ -67,4 +67,13 @@ enum FeatureFlags {
     /// folder it searches that folder's subtree. Names only — note bodies are end-to-end encrypted,
     /// and searching them is the rest of Epic 11 (`agent_docs/plans/feat-epic-11-search.md`).
     static let search: Bool = true
+
+    /// Set to true to read a note's YAML front matter (issue #22, matching the web's #257): the
+    /// `---` block is kept out of the editor and the preview and shown as editable Properties, its
+    /// `title` names the note on screen, its `tags` become Drive tags on save, and its `aliases`
+    /// ride with the note's links so `[[Alias]]` resolves and search finds the note by one.
+    ///
+    /// When false the block is ordinary text in the editor, as before, and no aliases are sent —
+    /// the request leaves the field out, so whatever the web app stored is kept.
+    static let frontMatter: Bool = true
 }

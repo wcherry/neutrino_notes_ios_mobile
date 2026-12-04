@@ -44,6 +44,9 @@ final class LinksService: ObservableObject {
 
     /// Backlinks by file id, for whatever the editor last looked at.
     @Published private(set) var backlinksByFileID: [String: [FileLink]] = [:]
+    /// Issue #22: the front-matter `aliases:` each of this account's notes declared, by file id —
+    /// what lets `[[Alias]]` resolve, and search find a note by an alias, on this device.
+    @Published private(set) var aliasesByFileID: [String: [String]] = [:]
 
     // MARK: - Dependencies
 
@@ -53,9 +56,10 @@ final class LinksService: ObservableObject {
     // MARK: - Test Seeding
 
     #if DEBUG
-    convenience init(backlinks: [String: [FileLink]]) {
+    convenience init(backlinks: [String: [FileLink]] = [:], aliases: [String: [String]] = [:]) {
         self.init()
         self.backlinksByFileID = backlinks
+        self.aliasesByFileID = aliases
     }
     #endif
 
@@ -88,7 +92,46 @@ final class LinksService: ObservableObject {
         return response.backlinks
     }
 
+    /// Issue #22: fetches every alias this account's notes declare (`GET /api/v1/links/aliases`).
+    ///
+    /// Silent on failure, like backlinks: aliases decorate link resolution and search, and the
+    /// last answer is kept rather than wiped.
+    func loadAliases(force: Bool = false) async {
+        guard FeatureFlags.noteLinks, FeatureFlags.frontMatter else { return }
+        if !force, let aliasesLoadedAt, Date().timeIntervalSince(aliasesLoadedAt) < Self.aliasesTTL { return }
+        do {
+            let response: AliasesResponse = try await perform(request(method: "GET", path: "/api/v1/links/aliases"))
+            var byFile: [String: [String]] = [:]
+            for item in response.aliases { byFile[item.fileId, default: []].append(item.alias) }
+            aliasesByFileID = byFile
+            aliasesLoadedAt = Date()
+        } catch {
+            logger.error("loadAliases failed: \(error, privacy: .public)")
+        }
+    }
+
     // MARK: - Writes
+
+    /// What a note's text sends to `PATCH /api/v1/links/{id}`.
+    struct LinkPayload: Equatable {
+        /// The `[[titles]]` in the body, with their `.md` spellings.
+        var titles: [String]
+        /// The note's front-matter aliases — always sent, so a note that drops its last alias
+        /// clears it server-side. Nil only with `FeatureFlags.frontMatter` off, where the field is
+        /// left out and the server keeps whatever the web app stored.
+        var aliases: [String]?
+    }
+
+    /// Issue #22: links are read from the body only — front matter is not prose, as on the web —
+    /// and the aliases from the front matter.
+    nonisolated static func payload(for text: String) -> LinkPayload {
+        guard FeatureFlags.frontMatter else {
+            return LinkPayload(titles: WikiLink.requestTitles(in: text), aliases: nil)
+        }
+        let parts = NoteFrontMatter.split(text)
+        return LinkPayload(titles: WikiLink.requestTitles(in: parts.body),
+                           aliases: NoteFrontMatter.meta(parts.frontMatter).aliases)
+    }
 
     /// Replaces the set of links going *out* of `fileID` with whatever `titles` resolves to.
     ///
@@ -97,13 +140,14 @@ final class LinksService: ObservableObject {
     /// target exists, not a failure. The server diffs against the stored set, so sending the same
     /// titles twice is a no-op rather than a rewrite.
     @discardableResult
-    func updateLinks(fileID: String, titles: [String]) async throws -> [FileLink] {
+    func updateLinks(fileID: String, titles: [String], aliases: [String]? = nil) async throws -> [FileLink] {
         var req = try request(method: "PATCH", path: "/api/v1/links/\(fileID)")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONEncoder().encode(UpdateLinksRequest(linkedTitles: titles))
+        req.httpBody = try JSONEncoder().encode(UpdateLinksRequest(linkedTitles: titles, aliases: aliases))
 
         let response: BacklinksResponse = try await perform(req)
         backlinksByFileID[fileID] = response.backlinks
+        if let aliases { aliasesByFileID[fileID] = aliases.isEmpty ? nil : aliases }
         return response.backlinks
     }
 
@@ -120,11 +164,11 @@ final class LinksService: ObservableObject {
     /// the text changed what the titles resolve to — creating the note one of them names, say.
     func updateLinksIgnoringFailure(fileID: String, in text: String, force: Bool = false) async {
         guard FeatureFlags.noteLinks else { return }
-        let titles = WikiLink.requestTitles(in: text)
-        if !force, lastSentTitles[fileID] == titles { return }
+        let payload = Self.payload(for: text)
+        if !force, lastSent[fileID] == payload { return }
         do {
-            try await updateLinks(fileID: fileID, titles: titles)
-            lastSentTitles[fileID] = titles
+            try await updateLinks(fileID: fileID, titles: payload.titles, aliases: payload.aliases)
+            lastSent[fileID] = payload
         } catch {
             // Not recorded as sent: the next save should try again rather than assume this stuck.
             logger.error("updateLinks failed for id=\(fileID, privacy: .public): \(error, privacy: .public)")
@@ -134,16 +178,24 @@ final class LinksService: ObservableObject {
     /// Drops a note's cached backlinks — after it is deleted, or when signing out.
     func forget(fileID: String) {
         backlinksByFileID[fileID] = nil
-        lastSentTitles[fileID] = nil
+        aliasesByFileID[fileID] = nil
+        lastSent[fileID] = nil
     }
 
     func forgetAll() {
         backlinksByFileID = [:]
-        lastSentTitles = [:]
+        aliasesByFileID = [:]
+        aliasesLoadedAt = nil
+        lastSent = [:]
     }
 
-    /// The last title set successfully sent for each file, so an unchanged set isn't re-sent.
-    private var lastSentTitles: [String: [String]] = [:]
+    /// When the aliases were last fetched: opening five notes in a row asks once, like the note index.
+    private var aliasesLoadedAt: Date?
+    private static let aliasesTTL: TimeInterval = 60
+
+    /// The last titles and aliases successfully sent for each file, so an unchanged set isn't
+    /// re-sent.
+    private var lastSent: [String: LinkPayload] = [:]
 
     // MARK: - HTTP
 
@@ -199,4 +251,15 @@ final class LinksService: ObservableObject {
 /// a later phase, so they are deliberately absent here rather than sent as null.
 private struct UpdateLinksRequest: Encodable {
     let linkedTitles: [String]
+    /// Issue #22: left out of the JSON when nil, which tells the server to keep the stored set.
+    let aliases: [String]?
+}
+
+/// `GET /api/v1/links/aliases`.
+private struct AliasesResponse: Decodable {
+    struct Item: Decodable {
+        let fileId: String
+        let alias: String
+    }
+    let aliases: [Item]
 }

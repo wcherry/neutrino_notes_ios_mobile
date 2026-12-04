@@ -340,7 +340,10 @@ final class NotesDriveService: ObservableObject {
     /// opened — not just the folder on screen; `scopeFolderID` narrows it to one folder's subtree,
     /// which is what a search started inside a folder means. Shared and Trash are flat listings
     /// the server returns whole, so their search is a filter over them.
-    func search(_ query: String, in section: NotesSection, within scopeFolderID: String? = nil) -> [NoteItem] {
+    ///
+    /// `aliases` are other names a note answers to — its front-matter aliases (issue #22).
+    func search(_ query: String, in section: NotesSection, within scopeFolderID: String? = nil,
+                aliases: [String: [String]] = [:]) -> [NoteItem] {
         switch section {
         case .myNotes:
             let candidates = myNotesSearchCandidates()
@@ -349,11 +352,11 @@ final class NotesDriveService: ObservableObject {
                 if let parentID = folder.parentID { parents[folder.id] = parentID }
             }
             return NoteSearch.results(for: query, in: candidates, within: scopeFolderID,
-                                      parentOf: { parents[$0] })
+                                      parentOf: { parents[$0] }, aliases: aliases)
         case .shared:
-            return NoteSearch.results(for: query, in: sharedItems)
+            return NoteSearch.results(for: query, in: sharedItems, aliases: aliases)
         case .trash:
-            return NoteSearch.results(for: query, in: trashItems)
+            return NoteSearch.results(for: query, in: trashItems, aliases: aliases)
         case .tags:
             return []
         }
