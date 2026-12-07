@@ -5,6 +5,9 @@ import Foundation
 /// Name search over notes and folders — the matching and ranking behind the browser's search
 /// field. Pure functions over `NoteItem`s: no I/O, no service, so it is tested directly.
 ///
+/// A note's front-matter aliases (issue #22) count as names too: the server already stores them in
+/// the clear for link resolution, so matching on them reveals nothing new either.
+///
 /// Names only, on purpose. A note's name is already stored in the clear server-side and returned
 /// by every listing, so matching on it reveals nothing new. A note's *body* is end-to-end
 /// encrypted, and searching it needs every note downloaded and decrypted on this device first —
@@ -42,9 +45,14 @@ enum NoteSearch {
     /// Every term must appear somewhere in the name (AND, like the web's search engine). Among
     /// matches: the exact name, then names starting with the query, then names where every term
     /// starts a word, then anything else that contains the terms.
-    static func rank(of item: NoteItem, terms: [String]) -> Int? {
+    static func rank(of item: NoteItem, terms: [String], aliases: [String] = []) -> Int? {
         guard !terms.isEmpty else { return nil }
-        let name = searchableName(of: item)
+        return ([searchableName(of: item)] + aliases.map(normalize))
+            .compactMap { rank(ofName: $0, terms: terms) }
+            .min()
+    }
+
+    private static func rank(ofName name: String, terms: [String]) -> Int? {
         guard terms.allSatisfy({ name.contains($0) }) else { return nil }
 
         let phrase = terms.joined(separator: " ")
@@ -62,11 +70,13 @@ enum NoteSearch {
     ///   - scopeFolderID: when set, only items inside that folder — at any depth — are returned.
     ///   - parentOf: the parent folder of a folder id, for walking up to `scopeFolderID`. Only
     ///     consulted when a scope is set.
+    ///   - aliases: other names notes are known by, by item id.
     static func results(
         for query: String,
         in candidates: [NoteItem],
         within scopeFolderID: String? = nil,
-        parentOf: (String) -> String? = { _ in nil }
+        parentOf: (String) -> String? = { _ in nil },
+        aliases: [String: [String]] = [:]
     ) -> [NoteItem] {
         let terms = terms(in: query)
         guard !terms.isEmpty else { return [] }
@@ -76,7 +86,7 @@ enum NoteSearch {
                 guard let scopeFolderID else { return true }
                 return isInside(item, folderID: scopeFolderID, parentOf: parentOf)
             }
-            .compactMap { item in rank(of: item, terms: terms).map { (item, $0) } }
+            .compactMap { item in rank(of: item, terms: terms, aliases: aliases[item.id] ?? []).map { (item, $0) } }
             .sorted { lhs, rhs in
                 if lhs.1 != rhs.1 { return lhs.1 < rhs.1 }
                 if lhs.0.modifiedAt != rhs.0.modifiedAt { return lhs.0.modifiedAt > rhs.0.modifiedAt }

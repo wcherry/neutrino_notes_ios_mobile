@@ -34,7 +34,21 @@ struct NoteEditorView: View {
 
     // MARK: - State
 
-    @State private var text: String = ""
+    /// Issue #22: the note's Markdown under its front matter — what the editor and the preview
+    /// show. With `FeatureFlags.frontMatter` off it is the whole note.
+    @State private var noteBody: String = ""
+    /// Issue #22: the note's front matter, held beside its body and shown as Properties. Kept as the
+    /// block's own text, so a save writes back exactly what was read unless a property was edited.
+    /// Split off once per load rather than on every keystroke: a `---` typed at the top of the body
+    /// must not vanish into Properties mid-sentence.
+    @State private var frontMatter: FrontMatter?
+    /// The front-matter tags last put on the note's Drive file, so a tag taken out of the front
+    /// matter is taken off the file and a tag added by hand is left alone. Seeded at load; the
+    /// first save syncs whatever the note says, in case it was written somewhere that doesn't.
+    @State private var syncedFrontMatterTags: [String] = []
+    @State private var frontMatterTagSyncPending = true
+    @State private var showAddProperty = false
+    @State private var showFrontMatterYAML = false
     @State private var dek: Bytes?
     @State private var isLoading = true
     @State private var loadError: String?
@@ -84,6 +98,31 @@ struct NoteEditorView: View {
         case saved
         case savedOffline
         case failed(String)
+    }
+
+    /// The note as stored: its front matter, untouched unless edited, then its body.
+    private var text: String {
+        NoteFrontMatter.join(frontMatter, body: noteBody)
+    }
+
+    /// What the note is called on screen: its front-matter `title:` when it has one, else its file
+    /// name. Display only — the Drive file is never renamed for it, as on the web.
+    private var displayTitle: String {
+        NoteFrontMatter.meta(frontMatter).title ?? item.name
+    }
+
+    /// Takes in a note's text as loaded: splits off its front matter and seeds the tag sync.
+    private func applyLoadedText(_ loaded: String) {
+        if FeatureFlags.frontMatter {
+            let parts = NoteFrontMatter.split(loaded)
+            frontMatter = parts.frontMatter
+            noteBody = parts.body
+        } else {
+            frontMatter = nil
+            noteBody = loaded
+        }
+        syncedFrontMatterTags = NoteFrontMatter.meta(frontMatter).tags
+        frontMatterTagSyncPending = true
     }
 
     /// True when the offline-editing UI should engage for this session.
@@ -167,7 +206,7 @@ struct NoteEditorView: View {
                 editorBody
             }
         }
-        .navigationTitle(item.name)
+        .navigationTitle(displayTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
         .task { await load() }
@@ -230,6 +269,16 @@ struct NoteEditorView: View {
         .sheet(isPresented: $showShareSheet) {
             ShareSheet(item: item)
         }
+        .sheet(isPresented: $showAddProperty) {
+            AddPropertySheet(yaml: frontMatter?.yaml ?? "") { key, input in
+                addProperty(key, input)
+            }
+        }
+        .sheet(isPresented: $showFrontMatterYAML) {
+            FrontMatterYAMLSheet(yaml: frontMatter?.yaml ?? "") { yaml in
+                updateFrontMatter(yaml.isEmpty ? nil : FrontMatter(yaml: yaml, close: frontMatter?.close ?? .dashes))
+            }
+        }
     }
 
     // MARK: - Editor
@@ -240,9 +289,10 @@ struct NoteEditorView: View {
             sharedBanner
             remoteChangeBanner
             tagBar
+            propertiesPanel
             if isPreviewMode {
                 MarkdownView(
-                    text: text,
+                    text: noteBody,
                     wikiLinkIndex: wikiLinkIndex,
                     backlinks: linksService.backlinks(for: item.id),
                     onWikiLinkTap: { title in open(wikiLinkTitle: title) },
@@ -250,7 +300,7 @@ struct NoteEditorView: View {
                     onBacklinkTap: { link in open(backlink: link) }
                 )
             } else {
-                MarkdownTextEditor(text: $text, isEditable: !isReadOnly, controller: editorController)
+                MarkdownTextEditor(text: $noteBody, isEditable: !isReadOnly, controller: editorController)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .overlay(alignment: .topLeading) {
                         slashCommandMenu
@@ -262,7 +312,7 @@ struct NoteEditorView: View {
                         wikiLinkMenu
                             .allowsHitTesting(editorController.wikiLink != nil)
                     }
-                    .onChange(of: text) { _ in scheduleAutosave() }
+                    .onChange(of: noteBody) { _ in scheduleAutosave() }
             }
             statusBar
         }
@@ -303,8 +353,8 @@ struct NoteEditorView: View {
                     WikiLinkMenu(
                         suggestions: suggestions,
                         createTitle: createTitle,
-                        onSelect: { note in
-                            editorController.completeWikiLink(with: WikiLink.displayTitle(for: note.name))
+                        onSelect: { suggestion in
+                            editorController.completeWikiLink(with: suggestion.title)
                         },
                         onCreate: { title in
                             editorController.completeWikiLink(with: title)
@@ -319,7 +369,7 @@ struct NoteEditorView: View {
 
     /// The name to offer creating for a half-typed link, or nil when there is nothing to offer:
     /// an empty query, a query that already names a note exactly, or a session that can't write.
-    private func createTitle(for query: String, suggestions: [NoteItem]) -> String? {
+    private func createTitle(for query: String, suggestions: [WikiLinkIndex.Suggestion]) -> String? {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !isReadOnly, networkMonitor.isOnline else { return nil }
         guard wikiLinkIndex.item(for: trimmed) == nil else { return nil }
@@ -446,8 +496,23 @@ struct NoteEditorView: View {
         }
     }
 
+    /// Issue #22: the note's front matter as Properties, where the raw YAML used to sit at the top
+    /// of the text. Absent for a note without front matter; the toolbar's Add Properties starts one.
+    @ViewBuilder
+    private var propertiesPanel: some View {
+        if FeatureFlags.frontMatter, let frontMatter {
+            NotePropertiesView(
+                frontMatter: frontMatter,
+                isReadOnly: isReadOnly,
+                onChange: { updateFrontMatter($0) },
+                onAddProperty: { showAddProperty = true },
+                onEditYAML: { showFrontMatterYAML = true }
+            )
+        }
+    }
+
     private var statusBar: some View {
-        let stats = NoteTextStats.compute(from: text)
+        let stats = NoteTextStats.compute(from: noteBody)
         return HStack {
             Text("\(stats.wordCount) words · \(stats.characterCount) characters · \(stats.readingTimeText)")
                 .font(.caption)
@@ -560,6 +625,15 @@ struct NoteEditorView: View {
                 .disabled(!areTagActionsAvailable)
             }
 
+            if FeatureFlags.frontMatter && frontMatter == nil {
+                Button {
+                    showAddProperty = true
+                } label: {
+                    Label("Add Properties", systemImage: "list.bullet.rectangle")
+                }
+                .disabled(isReadOnly)
+            }
+
             if FeatureFlags.versionHistory {
                 Button {
                     showSaveVersionSheet = true
@@ -620,8 +694,11 @@ struct NoteEditorView: View {
         guard FeatureFlags.noteLinks else { return }
         if networkMonitor.isOnline {
             await notesDriveService.loadNoteIndex(force: force)
+            // Issue #22: `[[Alias]]` resolves too, to the note whose front matter declares it.
+            await linksService.loadAliases(force: force)
         }
-        wikiLinkIndex = WikiLinkIndex(items: notesDriveService.linkableNotes)
+        wikiLinkIndex = WikiLinkIndex(items: notesDriveService.linkableNotes,
+                                      aliases: linksService.aliasesByFileID)
     }
 
     private func load() async {
@@ -646,12 +723,12 @@ struct NoteEditorView: View {
             // order would leave a newer one, and hide that change from the reconnect check.
             let updatedAt = try? await noteContentService.fetchServerModifiedAt(for: item)
             let (loadedText, loadedDEK) = try await noteContentService.loadContent(for: item)
-            text = loadedText
+            applyLoadedText(loadedText)
             dek = loadedDEK
             serverUpdatedAt = updatedAt
             usingOfflineCopy = false
             previewer.attach(fileID: item.id, contentService: noteContentService)
-            previewer.loaded(loadedText, title: item.name)
+            previewer.loaded(noteBody, title: displayTitle)
         } catch {
             // The network is nominally up but the fetch failed. If this note is downloaded, the
             // cached copy is a better answer than an error — fall back to it and keep the session
@@ -673,7 +750,7 @@ struct NoteEditorView: View {
     /// Reads this note's text and DEK out of the offline cache and marks the session offline-first.
     private func loadFromCache() throws {
         let (loadedText, loadedDEK) = try offlineStore.readPlaintext(id: item.id)
-        text = loadedText
+        applyLoadedText(loadedText)
         dek = loadedDEK
         usingOfflineCopy = true
     }
@@ -736,7 +813,7 @@ struct NoteEditorView: View {
             let updatedAt = saved.updatedAt
             serverUpdatedAt = updatedAt
             previewer.attach(fileID: item.id, contentService: noteContentService)
-            previewer.saved(text, title: item.name, hasPreview: saved.hasPreview)
+            previewer.saved(noteBody, title: displayTitle, hasPreview: saved.hasPreview)
             notesDriveService.noteContentWasSaved(itemID: item.id, size: Int64(text.utf8.count), modifiedAt: updatedAt)
             if FeatureFlags.offlineEditing && offlineStore.isAvailableOffline(item.id) {
                 refreshOfflineCache(savedAt: updatedAt, dek: dek)
@@ -759,9 +836,43 @@ struct NoteEditorView: View {
     /// `SyncEngine` sends the links when it uploads the queued edit.
     private func publishSideEffects(of savedText: String) async {
         if FeatureFlags.noteLinks, !isReadOnly {
+            // The note's front-matter aliases ride with its links (issue #22).
             await linksService.updateLinksIgnoringFailure(fileID: item.id, in: savedText)
         }
         fileEvents.broadcastFileUpdate()
+        await syncFrontMatterTags(of: savedText)
+    }
+
+    // MARK: - Issue #22: Front Matter
+
+    /// Front matter changed in the Properties panel or as YAML. Saved like any other edit.
+    private func updateFrontMatter(_ next: FrontMatter?) {
+        guard !isReadOnly, next != frontMatter else { return }
+        frontMatter = next
+        scheduleAutosave()
+    }
+
+    private func addProperty(_ key: String, _ input: PropertyInput) {
+        guard let yaml = NoteFrontMatter.setProperty(frontMatter?.yaml ?? "", key: key, input) else { return }
+        updateFrontMatter(FrontMatter(yaml: yaml, close: frontMatter?.close ?? .dashes))
+    }
+
+    /// Front-matter `tags:` are also Drive tags, as on the web: added and removed after an online
+    /// save, only when they changed — or on the first save, which brings a note written elsewhere
+    /// into line. Never reported: the note itself is saved, and a failure is retried next save.
+    private func syncFrontMatterTags(of savedText: String) async {
+        guard FeatureFlags.frontMatter, areTagActionsAvailable else { return }
+        let tags = NoteFrontMatter.meta(NoteFrontMatter.split(savedText).frontMatter).tags
+        guard frontMatterTagSyncPending || !FrontMatterTagSync.sameTags(tags, syncedFrontMatterTags) else { return }
+        let previous = syncedFrontMatterTags
+        frontMatterTagSyncPending = false
+        syncedFrontMatterTags = tags
+        do {
+            try await FrontMatterTagSync.sync(fileID: item.id, next: tags, previous: previous, using: tagsService)
+        } catch {
+            frontMatterTagSyncPending = true
+            syncedFrontMatterTags = previous
+        }
     }
 
     // MARK: - Version History

@@ -86,3 +86,43 @@ final class WikiLinkIndexTests: XCTestCase {
         XCTAssertTrue(WikiLinkIndex(items: [note("1", "A.md")]).suggestions(for: "zzz").isEmpty)
     }
 }
+
+// MARK: - Aliases (issue #22)
+
+final class WikiLinkIndexAliasTests: XCTestCase {
+
+    private func note(_ id: String, _ name: String, at seconds: TimeInterval = 1_000) -> NoteItem {
+        NoteItem(id: id, name: name, type: .file, parentID: nil, size: 10,
+                 modifiedAt: Date(timeIntervalSince1970: seconds), isTrashed: false,
+                 mimeType: NoteItem.markdownMIME)
+    }
+
+    func test_item_resolvesAnAliasToTheNoteThatDeclaresIt() {
+        let index = WikiLinkIndex(items: [note("p", "Plans.md")], aliases: ["p": ["Roadmap"]])
+        XCTAssertEqual(index.item(for: "roadmap")?.id, "p")
+    }
+
+    func test_item_aTitleWinsOverAnotherNotesAlias() {
+        let index = WikiLinkIndex(items: [note("p", "Plans.md", at: 2), note("r", "Roadmap.md", at: 1)],
+                                  aliases: ["p": ["Roadmap"]])
+        XCTAssertEqual(index.item(for: "Roadmap")?.id, "r")
+    }
+
+    func test_item_ignoresAliasesOfNotesItDoesNotHold() {
+        XCTAssertNil(WikiLinkIndex(items: [], aliases: ["gone": ["Ghost"]]).item(for: "Ghost"))
+    }
+
+    func test_suggestions_offerAnAliasAsItsOwnRow() {
+        let index = WikiLinkIndex(items: [note("p", "Plans.md")], aliases: ["p": ["Roadmap"]])
+        let rows = index.suggestions(for: "road")
+        XCTAssertEqual(rows.map(\.title), ["Roadmap"])
+        XCTAssertEqual(rows.first?.isAlias, true)
+        XCTAssertEqual(rows.first?.note.id, "p")
+        XCTAssertNotEqual(rows.first?.id, "p")
+    }
+
+    func test_suggestions_anEmptyQueryOffersNotesNotAliases() {
+        let index = WikiLinkIndex(items: [note("p", "Plans.md")], aliases: ["p": ["Roadmap"]])
+        XCTAssertEqual(index.suggestions(for: "").map(\.title), ["Plans"])
+    }
+}

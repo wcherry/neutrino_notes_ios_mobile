@@ -6,6 +6,11 @@ packages:
   swift-markdown:
     url: https://github.com/swiftlang/swift-markdown
     from: "0.8.0"
+  # Note front matter is YAML (issue #22). The same parser AtlasKit reads Atlas page front matter
+  # with, and at the same floor, so the two Apple clients read one note the same way.
+  Yams:
+    url: https://github.com/jpsim/Yams
+    from: "5.1.3"
   # The code shared with the other Neutrino iOS apps: account identity, the
   # OAuth/PKCE flow, the E2EE key lifecycle and the sign-in screens.
   #
@@ -30,6 +35,8 @@ targets:
         product: Sodium
       - package: swift-markdown
         product: Markdown
+      - package: Yams
+        product: Yams
       - package: NeutrinoShared
         product: NeutrinoCore
       - package: NeutrinoShared
