@@ -98,6 +98,11 @@ final class NoteContentService: ObservableObject {
                                encryptedFileKey: sealedFileKey.sealed,
                                keyVersion: sealedFileKey.keyVersion,
                                token: token)
+        // Seal the DEK to everyone else the folder says must open the note: a folder link, a
+        // personal access token's agent (wcherry/neutrino#361), the owner of a shared folder.
+        // Best effort; it never fails the create.
+        await FolderKeyRecipients.sealNewFile(fileID: created.id, dek: dek, folderID: created.folderId,
+                                              baseURL: baseURL, token: token)
         logger.error("createNote succeeded: id=\(created.id, privacy: .public)")
 
         return NoteItem(
