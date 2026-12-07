@@ -103,6 +103,54 @@ final class NoteContentServiceTests: XCTestCase {
         }
     }
 
+    // MARK: - Bodies older web saves left behind (issue #7)
+
+    /// Before neutrino#90 the server stored the base64url *text* of a web save's ciphertext.
+    func test_decrypt_opensABase64URLWrappedBody() throws {
+        let sut = NoteContentService()
+        let dek = sodium.secretStream.xchacha20poly1305.key()
+        let ciphertext = try DriveFileCrypto.encrypt(Data("# From the web\n".utf8), dek: dek)
+        let wrapped = sodium.utils.bin2base64(Bytes(ciphertext), variant: .URLSAFE_NO_PADDING)!
+
+        XCTAssertEqual(try sut.decrypt(data: Data(wrapped.utf8), dek: dek), "# From the web\n")
+    }
+
+    /// A key ref over a body nothing ever sealed: shown as it is, and sealed by the next save.
+    func test_decrypt_returnsAPlaintextBodyAsItIs() throws {
+        let sut = NoteContentService()
+        let dek = sodium.secretStream.xchacha20poly1305.key()
+
+        XCTAssertEqual(try sut.decrypt(data: Data("# Old note\n\n- item\tone\r\n".utf8), dek: dek),
+                       "# Old note\n\n- item\tone\r\n")
+        // Text that happens to be all base64url letters is still just text.
+        XCTAssertEqual(try sut.decrypt(data: Data("Groceries".utf8), dek: dek), "Groceries")
+    }
+
+    /// Ciphertext another key wrote must still fail, never be shown (and then saved over) as text.
+    func test_decrypt_neverPassesCiphertextOffAsText() throws {
+        let sut = NoteContentService()
+        let dek = sodium.secretStream.xchacha20poly1305.key()
+        for _ in 0..<50 {
+            let other = try DriveFileCrypto.encrypt(Data("secret".utf8), dek: sodium.secretStream.xchacha20poly1305.key())
+            XCTAssertThrowsError(try sut.decrypt(data: other, dek: dek))
+            let neb1 = try DriveFileCrypto.encryptNEB1(Data("secret".utf8), dek: sodium.secretStream.xchacha20poly1305.key())
+            XCTAssertThrowsError(try sut.decrypt(data: neb1, dek: dek))
+        }
+    }
+
+    func test_plaintextBody_rejectsControlCharactersAndInvalidUTF8() {
+        XCTAssertEqual(NoteContentService.plaintextBody(Data()), "")
+        XCTAssertNil(NoteContentService.plaintextBody(Data([0x41, 0x00, 0x42])))
+        XCTAssertNil(NoteContentService.plaintextBody(Data([0xFF, 0xFE, 0x41])))
+    }
+
+    func test_base64URLDecoded_acceptsPaddedAndUnpadded_rejectsOtherText() {
+        XCTAssertEqual(NoteContentService.base64URLDecoded(Data("aGk".utf8)), Data("hi".utf8))
+        XCTAssertEqual(NoteContentService.base64URLDecoded(Data("aGk=\n".utf8)), Data("hi".utf8))
+        XCTAssertNil(NoteContentService.base64URLDecoded(Data("a note.".utf8)))
+        XCTAssertNil(NoteContentService.base64URLDecoded(Data()))
+    }
+
     // MARK: - sealDEK / unsealDEK round trip
 
     @MainActor
