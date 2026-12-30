@@ -100,6 +100,7 @@ struct SettingsView: View {
             }
 
             Section {
+                ServerRow()
                 Button(role: .destructive) {
                     authService.logout()
                 } label: {
