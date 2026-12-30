@@ -77,36 +77,16 @@ final class FileEventsClientTests: XCTestCase {
             FileEventsMessage.encodeFileUpdated(clientID: "someone-else")), mine.clientID)
     }
 
-    // MARK: - Socket URL
+    // MARK: - Socket request
 
-    func test_socketURL_upgradesHTTPSToWSS() {
-        XCTAssertEqual(
-            FileEventsClient.socketURL(fileID: "f1", token: "t", baseURL: "https://www.getneutrino.app")?
-                .absoluteString,
-            "wss://www.getneutrino.app/api/v1/files/f1/ws?token=t"
-        )
-    }
+    func test_socketRequest_upgradesTheSchemeAndKeepsTheTokenOutOfTheAddress() {
+        let request = FileEventsClient.socketRequest(fileID: "f1", token: "a.b-c_d", baseURL: "https://www.getneutrino.app")
+        XCTAssertEqual(request?.url?.absoluteString, "wss://www.getneutrino.app/api/v1/files/f1/ws")
+        XCTAssertEqual(request?.value(forHTTPHeaderField: "Authorization"), "Bearer a.b-c_d")
 
-    func test_socketURL_upgradesHTTPToWSForADevelopmentServer() {
-        XCTAssertEqual(
-            FileEventsClient.socketURL(fileID: "f1", token: "t", baseURL: "http://localhost:8080")?
-                .absoluteString,
-            "ws://localhost:8080/api/v1/files/f1/ws?token=t"
-        )
-    }
-
-    func test_socketURL_sendsTheTokenVerbatim() {
-        // The server slices the token out of the raw query string and never percent-decodes it, so
-        // escaping here would hand it a token that doesn't validate. A JWT is base64url, so there
-        // is nothing to escape — but this pins the requirement, because "helpfully" encoding it is
-        // exactly what a URL builder does by default.
-        let token = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1LTEifQ.sig-with_chars"
-        let url = FileEventsClient.socketURL(fileID: "f1", token: token, baseURL: "https://example.com")
-        XCTAssertEqual(url?.absoluteString, "wss://example.com/api/v1/files/f1/ws?token=\(token)")
-    }
-
-    func test_socketURL_refusesAHostItCannotUpgrade() {
-        XCTAssertNil(FileEventsClient.socketURL(fileID: "f1", token: "t", baseURL: "ftp://example.com"))
+        let local = FileEventsClient.socketRequest(fileID: "f1", token: "t", baseURL: "http://localhost:8080")
+        XCTAssertEqual(local?.url?.absoluteString, "ws://localhost:8080/api/v1/files/f1/ws")
+        XCTAssertNil(FileEventsClient.socketRequest(fileID: "f1", token: "t", baseURL: "ftp://example.com"))
     }
 
     // MARK: - Reconnect
