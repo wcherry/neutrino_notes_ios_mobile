@@ -184,7 +184,8 @@ final class ListsService: ObservableObject {
 
     private func closed(_ session: ListSession) async {
         session.close()
-        while !session.isClosed { try? await Task.sleep(nanoseconds: 20_000_000) }
+        // A task of its own: in one that was cancelled, sleeping ends at once.
+        await Task { while !session.isClosed { try? await Task.sleep(nanoseconds: 20_000_000) } }.value
     }
 
     /// Sends what lists that aren't open have waiting, one after the other.

@@ -32,6 +32,8 @@ final class ListSession: ObservableObject {
     private let keyhole = Keyhole()
     private var engine: ListEngine?
     private var sockets: [Int: any ListSocket] = [:]
+    /// Those the engine still wants: it can give up on one while its connection is being made.
+    private var wanted: Set<Int> = []
     private var timers: [Int: Task<Void, Never>] = [:]
     private var queue: [ListEvent] = []
     private var isRunning = false
@@ -102,10 +104,12 @@ final class ListSession: ObservableObject {
             case let .keep(body, dirty):
                 keep(body, isWaiting: dirty)
             case let .connect(socket, path):
+                wanted.insert(socket)
                 Task { await connect(socket, path: path) }
             case let .send(socket, text):
                 sockets[socket]?.send(text)
             case .disconnect(let socket):
+                wanted.remove(socket)
                 sockets.removeValue(forKey: socket)?.close()
             case let .timer(id, ms):
                 timers[id] = Task { [weak self] in
@@ -214,13 +218,14 @@ final class ListSession: ObservableObject {
         guard let request = await remote.socketRequest(path: path) else {
             return tell(.socketClosed(socket, code: 1006, reason: ""))
         }
-        guard !isClosed else { return }
+        guard !isClosed, wanted.contains(socket) else { return }
         sockets[socket] = openSocket(request) { [weak self] event in
             switch event {
             case .open: self?.tell(.socketOpen(socket))
             case .text(let text): self?.tell(.socketText(socket, text))
             case let .closed(code, reason):
                 self?.sockets[socket] = nil
+                self?.wanted.remove(socket)
                 self?.tell(.socketClosed(socket, code: code, reason: reason))
             }
         }

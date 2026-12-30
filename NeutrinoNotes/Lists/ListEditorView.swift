@@ -16,7 +16,11 @@ struct ListEditorView: View {
         }
         .navigationTitle(lists.store.entry(entry.id)?.name ?? entry.name)
         .navigationBarTitleDisplayMode(.inline)
-        .task { if session == nil { session = await lists.open(entry.id) } }
+        .task {
+            guard session == nil, let opened = await lists.open(entry.id) else { return }
+            // Left before it opened: nothing else would close it.
+            if Task.isCancelled { opened.close() } else { session = opened }
+        }
         .onDisappear {
             session?.close()
             session = nil

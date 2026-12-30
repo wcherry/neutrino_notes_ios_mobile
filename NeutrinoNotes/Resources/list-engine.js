@@ -8080,6 +8080,7 @@ var NeutrinoLists = (function () {
             var _this = this;
             this.config = config;
             this.send = send;
+            __publicField(this, "stale", true);
             __publicField(this, "ydoc", new Doc());
             __publicField(this, "undo", this.watch());
             __publicField(this, "doc", createList());
@@ -8250,10 +8251,12 @@ var NeutrinoLists = (function () {
         class_2.prototype.watch = function () {
             var _this = this;
             var ydoc = this.ydoc;
+            this.stale = true;
             ydoc.on("update", function (update, origin) {
                 var _a;
                 if (_this.ydoc !== ydoc)
                     return;
+                _this.stale = true;
                 if (origin === REMOTE || origin === SNAPSHOT) {
                     _this.keepSoon();
                     return;
@@ -8553,7 +8556,8 @@ var NeutrinoLists = (function () {
             this.send({ t: "notice", text: text3 });
         };
         class_2.prototype.show = function () {
-            if (this.content === "ready") {
+            if (this.content === "ready" && this.stale) {
+                this.stale = false;
                 this.doc = readList(this.ydoc, this.doc);
                 if (this.doc !== this.sentList) {
                     this.sentList = this.doc;
