@@ -23,6 +23,7 @@ struct NeutrinoNotesApp: App {
     @StateObject private var deepLinkRouter: DeepLinkRouter
     @StateObject private var linksService: LinksService
     @StateObject private var keyringStatus: KeyringStatusService
+    @StateObject private var listsService: ListsService
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -43,6 +44,7 @@ struct NeutrinoNotesApp: App {
         _deepLinkRouter = StateObject(wrappedValue: DeepLinkRouter())
         _linksService = StateObject(wrappedValue: LinksService())
         _keyringStatus = StateObject(wrappedValue: KeyringStatusService())
+        _listsService = StateObject(wrappedValue: ListsService())
 
         let noteContentService = NoteContentService()
         let networkMonitor = NetworkMonitor()
@@ -78,6 +80,7 @@ struct NeutrinoNotesApp: App {
                 .environmentObject(deepLinkRouter)
                 .environmentObject(linksService)
                 .environmentObject(keyringStatus)
+                .environmentObject(listsService)
                 .onOpenURL { url in
                     guard FeatureFlags.appLinks else { return }
                     deepLinkRouter.handle(url)
@@ -97,6 +100,8 @@ struct NeutrinoNotesApp: App {
                     // uploads, not when it was typed.
                     syncEngine.attach(links: linksService)
                     syncEngine.start()
+                    listsService.remote = noteContentService
+                    listsService.start(monitor: networkMonitor, authService: authService)
 
                     // Top up this device's retired keys from the account's key
                     // file. Enrolment already does this, so on a healthy install
@@ -123,7 +128,9 @@ struct NeutrinoNotesApp: App {
             case .active:
                 appLockService.didBecomeActive()
                 syncEngine.requestSync()
+                listsService.isBack()
             case .background:
+                listsService.isLeaving()
                 appLockService.didEnterBackground()
             default:
                 break

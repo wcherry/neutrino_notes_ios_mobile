@@ -23,7 +23,7 @@ struct NotesView: View {
     /// Shared (Epic 22) and Tags (Epic 12) are feature-flagged, so the picker offers each only
     /// when its epic is enabled; My Notes and Trash have been there since Epic 4.
     private var sections: [NotesSection] {
-        var sections: [NotesSection] = [.myNotes]
+        var sections: [NotesSection] = [.myNotes, .lists]
         if FeatureFlags.sharing { sections.append(.shared) }
         if FeatureFlags.organization { sections.append(.tags) }
         sections.append(.trash)
@@ -57,6 +57,7 @@ struct NotesView: View {
                 .navigationDestination(for: NoteTag.self) { tag in
                     TaggedNotesView(tag: tag)
                 }
+                .navigationDestination(for: ListStore.Entry.self) { ListEditorView(entry: $0) }
                 .toolbar {
                     ToolbarItem(placement: .principal) {
                         Picker("Section", selection: $selectedSection) {
@@ -119,6 +120,8 @@ struct NotesView: View {
     private var sectionRoot: some View {
         if selectedSection == .tags {
             TagsView()
+        } else if selectedSection == .lists {
+            ListsView { path.append($0) }
         } else {
             browserView(parentID: nil)
         }

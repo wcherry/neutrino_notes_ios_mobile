@@ -313,7 +313,7 @@ struct NoteBrowserView: View {
             }
         // Nothing destructive belongs here: these items belong to somebody else, and every
         // mutating Drive endpoint except autosave is owner-scoped.
-        case .shared, .tags:
+        case .shared, .tags, .lists:
             EmptyView()
         case .trash:
             Button(role: .destructive) {
@@ -340,7 +340,7 @@ struct NoteBrowserView: View {
             // Downloading is the one thing a recipient can do to somebody else's note without
             // permission from Drive — it is a read.
             offlineSwipeAction(for: item)
-        case .tags:
+        case .tags, .lists:
             EmptyView()
         case .trash:
             Button {
@@ -423,7 +423,7 @@ struct NoteBrowserView: View {
                 }
             }
             offlineContextMenuItems(for: item)
-        case .tags:
+        case .tags, .lists:
             EmptyView()
         case .trash:
             Button {
@@ -604,6 +604,7 @@ struct NoteBrowserView: View {
         case .myNotes: return "note.text"
         case .shared:  return "person.2"
         case .tags:    return "tag"
+        case .lists:   return "checklist"
         case .trash:   return "trash"
         }
     }
@@ -613,6 +614,7 @@ struct NoteBrowserView: View {
         case .myNotes: return "No Notes Here"
         case .shared:  return "Nothing Shared With You"
         case .tags:    return "No Tags Yet"
+        case .lists:   return "No Lists"
         case .trash:   return "Trash is Empty"
         }
     }
@@ -621,7 +623,8 @@ struct NoteBrowserView: View {
         switch section {
         case .myNotes: return "Tap the note button to create your first Markdown note."
         case .shared:  return "Notes and folders other people share with you appear here."
-        // TagsView owns this section; the browser only ever sees it via an exhaustive switch.
+        // TagsView and ListsView own these; the browser only ever sees them via an exhaustive switch.
+        case .lists:   return ""
         case .tags:    return "Tags group notes across folders."
         case .trash:   return "Deleted notes are moved here before being permanently removed."
         }
