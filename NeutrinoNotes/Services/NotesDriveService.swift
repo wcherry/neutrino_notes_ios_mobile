@@ -109,7 +109,7 @@ final class NotesDriveService: ObservableObject {
         // here and every shared item sits at the top level (see loadSharedWithMe).
         case .shared:  return sharedItems
         // Tags browse tags, not items; TagsView owns that listing (see NotesSection.tags).
-        case .tags:    return []
+        case .tags, .lists: return []
         case .trash:   return trashItems
         }
     }
@@ -177,8 +177,8 @@ final class NotesDriveService: ObservableObject {
                 sharedItems = folders + files
                 logger.debug("loadSection shared: \(folders.count) folders, \(files.count) notes")
 
-            case .tags:
-                // Nothing to fetch here — TagsService loads the tag list.
+            case .tags, .lists:
+                // Nothing to fetch here — TagsService and ListsService load theirs.
                 break
 
             case .trash:
@@ -357,7 +357,7 @@ final class NotesDriveService: ObservableObject {
             return NoteSearch.results(for: query, in: sharedItems, aliases: aliases)
         case .trash:
             return NoteSearch.results(for: query, in: trashItems, aliases: aliases)
-        case .tags:
+        case .tags, .lists:
             return []
         }
     }

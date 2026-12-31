@@ -56,7 +56,7 @@ final class NoteContentService: ObservableObject {
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "NeutrinoNotes",
                                 category: "NoteContentService")
 
-    private var baseURL: String {
+    var baseURL: String {
         UserDefaults.standard.string(forKey: AuthService.serverHostKey) ?? AuthService.defaultHost
     }
 
@@ -180,7 +180,7 @@ final class NoteContentService: ObservableObject {
     }
 
     /// The note's key: one that exists by now, or a new one stored for it.
-    private func adoptOrMintFileKey(fileID: String, token: String) async throws -> Bytes {
+    func adoptOrMintFileKey(fileID: String, token: String) async throws -> Bytes {
         if let existing = try await sealedFileKey(for: fileID) {
             return try unsealDEK(existing.sealed, keyVersion: existing.keyVersion)
         }
@@ -560,7 +560,7 @@ final class NoteContentService: ObservableObject {
 
     // MARK: - HTTP Helpers
 
-    private func authorizedToken() async throws -> String {
+    func authorizedToken() async throws -> String {
         await authService?.refreshTokenIfNeeded()
         guard let token = KeychainService.load(forKey: AuthService.accessTokenKey) else {
             throw NoteContentError.notAuthenticated
@@ -568,7 +568,7 @@ final class NoteContentService: ObservableObject {
         return token
     }
 
-    private func upload(_ request: URLRequest, body: Data) async throws -> (Data, URLResponse) {
+    func upload(_ request: URLRequest, body: Data) async throws -> (Data, URLResponse) {
         do {
             return try await URLSession.shared.upload(for: request, from: body)
         } catch {
@@ -576,14 +576,14 @@ final class NoteContentService: ObservableObject {
         }
     }
 
-    private static func checkStatus(_ response: URLResponse) throws {
+    static func checkStatus(_ response: URLResponse) throws {
         guard let http = response as? HTTPURLResponse else { throw NoteContentError.serverError(statusCode: 0) }
         guard (200...299).contains(http.statusCode) else {
             throw NoteContentError.serverError(statusCode: http.statusCode)
         }
     }
 
-    private func fetchSealedDEK(fileID: String, token: String) async throws -> (sealed: String, keyVersion: Int) {
+    func fetchSealedDEK(fileID: String, token: String) async throws -> (sealed: String, keyVersion: Int) {
         guard let url = URL(string: baseURL + "/api/v1/drive/files/\(fileID)/key") else {
             throw NoteContentError.serverError(statusCode: 0)
         }
@@ -608,7 +608,7 @@ final class NoteContentService: ObservableObject {
         }
     }
 
-    private func fetchEncryptedContent(fileID: String, token: String) async throws -> Data {
+    func fetchEncryptedContent(fileID: String, token: String) async throws -> Data {
         guard let url = URL(string: baseURL + "/api/v1/drive/files/\(fileID)") else {
             throw NoteContentError.serverError(statusCode: 0)
         }
