@@ -1,4 +1,5 @@
 import SwiftUI
+import NeutrinoUI
 
 // MARK: - WikiLinkMenu
 
@@ -77,11 +78,11 @@ struct WikiLinkMenu: View {
             Image(systemName: icon)
                 .font(.system(size: 15))
                 .foregroundStyle(.secondary)
-                .frame(width: 20)
+                .frame(minWidth: 20)
             Text(title)
                 .font(.subheadline)
                 .foregroundStyle(.primary)
-                .lineLimit(1)
+                .lineLimitUnlessLarge(1)
             Spacer(minLength: 8)
             if let trailing {
                 Text(trailing)

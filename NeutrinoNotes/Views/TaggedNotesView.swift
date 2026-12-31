@@ -1,4 +1,5 @@
 import SwiftUI
+import NeutrinoUI
 
 // MARK: - TaggedNotesView
 
@@ -31,7 +32,7 @@ struct TaggedNotesView: View {
             } else if let loadError {
                 errorView(loadError)
             } else if notes.isEmpty {
-                emptyStateView
+                CenteredScrollView { emptyStateView }
             } else {
                 noteList
             }
@@ -72,6 +73,7 @@ struct TaggedNotesView: View {
                 Spacer()
                 Image(systemName: "tag")
                     .font(.system(size: 60))
+                    .accessibilityHidden(true)
                     .foregroundStyle(.secondary)
                 Text("No Notes With This Tag")
                     .font(.title2)
@@ -92,6 +94,7 @@ struct TaggedNotesView: View {
         VStack(spacing: 16) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 48))
+                .accessibilityHidden(true)
                 .foregroundStyle(.secondary)
             Text(message)
                 .font(.subheadline)

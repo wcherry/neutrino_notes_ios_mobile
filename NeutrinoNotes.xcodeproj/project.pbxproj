@@ -26,6 +26,7 @@
 		2450A8F175459A28D77F4CF5 /* TagsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 672991E1F1081014AFDD026E /* TagsView.swift */; };
 		25E948651FE8750CE39848F3 /* NoteContentService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 045B7576B50710BFE8948F54 /* NoteContentService.swift */; };
 		2784C21A69245C857CE529C0 /* NeutrinoCrypto in Frameworks */ = {isa = PBXBuildFile; productRef = DC56048C9F082E09D0936368 /* NeutrinoCrypto */; };
+		28698EC94B5F0F4705465396 /* AccessibilityAuditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 851A2CDF4C079D89E7ABBF79 /* AccessibilityAuditTests.swift */; };
 		2C106416963D2CC6A927B4FE /* MarkdownChecklist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1707150A87109D84F1A2BF6B /* MarkdownChecklist.swift */; };
 		2EEF4A18F1A72D6BF6E1CB4B /* NoteFrontMatterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2972E787CBDB45BA817F4A0 /* NoteFrontMatterTests.swift */; };
 		333736FB499081803CE672B0 /* MarkdownModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC7B9F35E6DBDF234F1F6FF7 /* MarkdownModel.swift */; };
@@ -131,6 +132,7 @@
 		D1E443FBA9ACB555EE1FCB2E /* NoteTagTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C513325052A9DDBCA0921870 /* NoteTagTests.swift */; };
 		D513B5AC01930FFFCA674156 /* NoteTextStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC8D52402CEE194162B306D5 /* NoteTextStatsTests.swift */; };
 		D58767196FAB6BE450BBE993 /* SharingServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B5E4568627515216AE80DE /* SharingServiceTests.swift */; };
+		D587B3319CDC8C593703FF88 /* NeutrinoAudit in Frameworks */ = {isa = PBXBuildFile; productRef = E98F543ACF46EDBDC29B02B3 /* NeutrinoAudit */; };
 		D9347E2FDBCD0E93435F1062 /* ReportBugButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B052F33D916A9A75C28F0FB /* ReportBugButton.swift */; };
 		D99AB3B20DFD322A765D3EEB /* NeutrinoNotesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7219A737528AEE2A68BD1328 /* NeutrinoNotesApp.swift */; };
 		DAA88871B56E9F03E6E92C62 /* ListStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A79DEB1CAF989A0E88D5F653 /* ListStore.swift */; };
@@ -158,6 +160,13 @@
 
 /* Begin PBXContainerItemProxy section */
 		A9EDCA40A75E1C2549A8D21C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 37928204E7A71BAB8626AC1B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CF78BD5DD7B562C6827FD9DB;
+			remoteInfo = NeutrinoNotes;
+		};
+		D8B5FC56FEFC50FA932E6A93 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 37928204E7A71BAB8626AC1B /* Project object */;
 			proxyType = 1;
@@ -248,6 +257,7 @@
 		82B5E4568627515216AE80DE /* SharingServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharingServiceTests.swift; sourceTree = "<group>"; };
 		84E2E2884CBD2F901948AC7C /* NeutrinoNotesTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NeutrinoNotesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		850ACDE4819D77EF6A0EFF65 /* SharingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharingService.swift; sourceTree = "<group>"; };
+		851A2CDF4C079D89E7ABBF79 /* AccessibilityAuditTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityAuditTests.swift; sourceTree = "<group>"; };
 		85377F4A20576F6530A9F53F /* TextDiff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextDiff.swift; sourceTree = "<group>"; };
 		8810B3168FDF46713544617E /* NoteFrontMatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteFrontMatter.swift; sourceTree = "<group>"; };
 		89D2A991A8C1121CEA475543 /* ListsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListsService.swift; sourceTree = "<group>"; };
@@ -304,6 +314,7 @@
 		E5D515E027A18EA58222A4FA /* NoteRouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteRouterTests.swift; sourceTree = "<group>"; };
 		EAB0E76F3572C0FB7CBA266F /* MultipartFormBodyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultipartFormBodyTests.swift; sourceTree = "<group>"; };
 		ECA137AD70D5AA7CAB829078 /* KeyringTestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyringTestSupport.swift; sourceTree = "<group>"; };
+		EFD2E38ABEA21A11826DBAA1 /* NeutrinoNotesAudit.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NeutrinoNotesAudit.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F4A710DA82258EF68EE5A8FC /* NoteVersionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteVersionTests.swift; sourceTree = "<group>"; };
 		F70FBB7ED979E83CD6A9B2BA /* SaveVersionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveVersionSheet.swift; sourceTree = "<group>"; };
 		F7F47C675C3AE5D1299B4F3F /* NoteTag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTag.swift; sourceTree = "<group>"; };
@@ -314,6 +325,14 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		EF29DCF7A6ED712A3088917F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D587B3319CDC8C593703FF88 /* NeutrinoAudit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		F96823FEF0C630E977198A20 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -379,6 +398,7 @@
 			isa = PBXGroup;
 			children = (
 				D9396455AA9D6F5D23E546B3 /* NeutrinoNotes */,
+				663E87DABBFE4525E66331FA /* NeutrinoNotesAudit */,
 				93B3E880E4F6019088A07950 /* NeutrinoNotesTests */,
 				04F2FB22FDA1841C0630F258 /* Packages */,
 				E9FDDAE747E63E4828C72131 /* Products */,
@@ -432,6 +452,14 @@
 				B8E0D35B0FC38BB9FA175E9A /* WikiLinkIndex.swift */,
 			);
 			path = Models;
+			sourceTree = "<group>";
+		};
+		663E87DABBFE4525E66331FA /* NeutrinoNotesAudit */ = {
+			isa = PBXGroup;
+			children = (
+				851A2CDF4C079D89E7ABBF79 /* AccessibilityAuditTests.swift */,
+			);
+			path = NeutrinoNotesAudit;
 			sourceTree = "<group>";
 		};
 		93B3E880E4F6019088A07950 /* NeutrinoNotesTests */ = {
@@ -565,6 +593,7 @@
 			isa = PBXGroup;
 			children = (
 				F8B69D25B8551210651031F8 /* NeutrinoNotes.app */,
+				EFD2E38ABEA21A11826DBAA1 /* NeutrinoNotesAudit.xctest */,
 				84E2E2884CBD2F901948AC7C /* NeutrinoNotesTests.xctest */,
 			);
 			name = Products;
@@ -581,6 +610,26 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		702686A0C754B22852614B67 /* NeutrinoNotesAudit */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6E16705865362EE8F5733AD2 /* Build configuration list for PBXNativeTarget "NeutrinoNotesAudit" */;
+			buildPhases = (
+				5B3B680BC31C134F7ED4E7EA /* Sources */,
+				EF29DCF7A6ED712A3088917F /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A8191F14E00CE5C8501CE451 /* PBXTargetDependency */,
+			);
+			name = NeutrinoNotesAudit;
+			packageProductDependencies = (
+				E98F543ACF46EDBDC29B02B3 /* NeutrinoAudit */,
+			);
+			productName = NeutrinoNotesAudit;
+			productReference = EFD2E38ABEA21A11826DBAA1 /* NeutrinoNotesAudit.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		CF78BD5DD7B562C6827FD9DB /* NeutrinoNotes */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 0AE4133A6B64C706096529E7 /* Build configuration list for PBXNativeTarget "NeutrinoNotes" */;
@@ -635,6 +684,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					702686A0C754B22852614B67 = {
+						TestTargetID = CF78BD5DD7B562C6827FD9DB;
+					};
 					CF78BD5DD7B562C6827FD9DB = {
 						DevelopmentTeam = 46KWJJ63FU;
 						ProvisioningStyle = Automatic;
@@ -662,6 +714,7 @@
 			projectRoot = "";
 			targets = (
 				CF78BD5DD7B562C6827FD9DB /* NeutrinoNotes */,
+				702686A0C754B22852614B67 /* NeutrinoNotesAudit */,
 				E4041A12331B22EB2C6B1E2E /* NeutrinoNotesTests */,
 			);
 		};
@@ -769,6 +822,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5B3B680BC31C134F7ED4E7EA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				28698EC94B5F0F4705465396 /* AccessibilityAuditTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		D526E5A480148A76A48710A4 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -834,6 +895,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		A8191F14E00CE5C8501CE451 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CF78BD5DD7B562C6827FD9DB /* NeutrinoNotes */;
+			targetProxy = D8B5FC56FEFC50FA932E6A93 /* PBXContainerItemProxy */;
+		};
 		EECCF8BFF2F7D08DDFAB808A /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = CF78BD5DD7B562C6827FD9DB /* NeutrinoNotes */;
@@ -842,6 +908,25 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		1E60AEFE744B81C5F5D50FA3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.neutrino.NeutrinoNotesAudit;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = NeutrinoNotes;
+			};
+			name = Release;
+		};
 		3F1C4DF360E7486162099684 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -947,6 +1032,25 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/NeutrinoNotes.app/NeutrinoNotes";
 			};
 			name = Release;
+		};
+		6C134F01E0534B7A61EAD70E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.neutrino.NeutrinoNotesAudit;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = NeutrinoNotes;
+			};
+			name = Debug;
 		};
 		8468789DB9A18A38CB44631E /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -1077,6 +1181,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		6E16705865362EE8F5733AD2 /* Build configuration list for PBXNativeTarget "NeutrinoNotesAudit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6C134F01E0534B7A61EAD70E /* Debug */,
+				1E60AEFE744B81C5F5D50FA3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -1144,6 +1257,10 @@
 		DC56048C9F082E09D0936368 /* NeutrinoCrypto */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = NeutrinoCrypto;
+		};
+		E98F543ACF46EDBDC29B02B3 /* NeutrinoAudit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NeutrinoAudit;
 		};
 		FA31A0B7D15FA25D73FCB89A /* NeutrinoPrint */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -26,6 +26,7 @@ struct KeyImportView: View {
 
                 Image(systemName: "key.fill")
                     .font(.system(size: 64))
+                    .accessibilityHidden(true)
                     .foregroundStyle(.secondary)
 
                 Text("Import Encryption Key")

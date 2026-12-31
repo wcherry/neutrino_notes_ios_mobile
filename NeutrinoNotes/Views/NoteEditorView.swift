@@ -759,6 +759,7 @@ struct NoteEditorView: View {
         VStack(spacing: 16) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 48))
+                .accessibilityHidden(true)
                 .foregroundStyle(.secondary)
             Text(message)
                 .font(.subheadline)

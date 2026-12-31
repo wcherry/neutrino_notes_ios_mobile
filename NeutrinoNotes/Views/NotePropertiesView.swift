@@ -1,4 +1,5 @@
 import SwiftUI
+import NeutrinoUI
 
 // MARK: - NotePropertiesView
 
@@ -170,7 +171,7 @@ private struct PropertyRow: View {
             Text(property.key)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .lineLimitUnlessLarge(1)
                 .frame(width: 96, alignment: .leading)
             field
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -288,7 +289,7 @@ private struct PropertyRow: View {
                     HStack(spacing: 4) {
                         Text(value)
                             .font(.caption)
-                            .lineLimit(1)
+                            .lineLimitUnlessLarge(1)
                         if !isReadOnly {
                             Button {
                                 onSet(.list(listValues.filter { $0 != value }))

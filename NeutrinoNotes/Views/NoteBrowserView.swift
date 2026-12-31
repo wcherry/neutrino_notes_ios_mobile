@@ -1,4 +1,5 @@
 import SwiftUI
+import NeutrinoUI
 
 // MARK: - NoteBrowserView
 
@@ -203,7 +204,7 @@ struct NoteBrowserView: View {
             ProgressView("Searching all folders\u{2026}")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if results.isEmpty {
-            searchEmptyStateView
+            CenteredScrollView { searchEmptyStateView }
         } else {
             List {
                 Section {
@@ -246,6 +247,7 @@ struct NoteBrowserView: View {
             Spacer()
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 60))
+                .accessibilityHidden(true)
                 .foregroundStyle(.secondary)
             Text("No Results")
                 .font(.title2)
@@ -285,8 +287,7 @@ struct NoteBrowserView: View {
     private func rowContent(for item: NoteItem) -> some View {
         NoteRowView(item: item,
                     offlineBadge: offlineBadge(for: item),
-                    isPinned: FeatureFlags.organization && pinStore.isPinned(item.id),
-                    showsDisclosure: isOpenable(item))
+                    isPinned: FeatureFlags.organization && pinStore.isPinned(item.id))
     }
 
     /// Whether tapping the row leads anywhere.
@@ -581,6 +582,7 @@ struct NoteBrowserView: View {
                 Spacer()
                 Image(systemName: emptyStateIcon)
                     .font(.system(size: 60))
+                    .accessibilityHidden(true)
                     .foregroundStyle(.secondary)
                 Text(emptyStateTitle)
                     .font(.title2)
@@ -654,7 +656,8 @@ private struct NoteSearchModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         if isEnabled {
-            content.searchable(text: $text, prompt: prompt)
+            // Always there: left to collapse, it became an unusable sliver at the largest text sizes.
+            content.searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
         } else {
             content
         }

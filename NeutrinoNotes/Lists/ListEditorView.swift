@@ -1,4 +1,5 @@
 import SwiftUI
+import NeutrinoUI
 
 // MARK: - ListEditorView
 
@@ -182,7 +183,7 @@ private struct ListScreen: View {
             Spacer()
             if !session.state.peers.isEmpty {
                 Label(Set(session.state.peers.map(\.name)).sorted().joined(separator: ", "), systemImage: "person.fill")
-                    .lineLimit(1)
+                    .lineLimitUnlessLarge(1)
                     .accessibilityLabel("Also here: \(Set(session.state.peers.map(\.name)).sorted().joined(separator: ", "))")
             }
         }
@@ -284,7 +285,7 @@ struct ListItemLabel: View {
                 .strikethrough(showsDone && item.isDone)
                 .foregroundStyle(showsDone && item.isDone || item.name.isEmpty ? .secondary : .primary)
             if let text = item.description {
-                Text(text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(text).font(.caption).foregroundStyle(.secondary).lineLimitUnlessLarge(1)
             }
             if item.due != nil || item.owner != nil || peer != nil {
                 // In a column when the text is too large for a row.
