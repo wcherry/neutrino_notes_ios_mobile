@@ -206,18 +206,16 @@ final class FileEventsClient: NSObject, ObservableObject {
         guard let fileID else { return }
         Task { [weak self] in
             guard let self else { return }
-            // A socket cannot carry an Authorization header, so the token goes in the query string
-            // — the same convention every other collab socket in this stack uses. Refresh first:
-            // the server closes the handshake on an expired one, and the retry would be identical.
+            // Refresh first: the server closes the handshake on an expired one, and the retry would be identical.
             await self.authService?.refreshTokenIfNeeded()
             guard !self.isStopping, self.fileID == fileID else { return }
             guard let token = KeychainService.load(forKey: AuthService.accessTokenKey),
-                  let url = Self.socketURL(fileID: fileID, token: token) else {
+                  let request = Self.socketRequest(fileID: fileID, token: token) else {
                 self.logger.error("no token or bad URL — not connecting")
                 return
             }
 
-            let task = URLSession.shared.webSocketTask(with: url)
+            let task = URLSession.shared.webSocketTask(with: request)
             self.task = task
             task.resume()
             // `URLSessionWebSocketTask` reports the handshake only through its delegate or the
@@ -274,9 +272,9 @@ final class FileEventsClient: NSObject, ObservableObject {
 
     // MARK: - URL
 
-    /// `https://host` -> `wss://host/api/v1/files/{id}/ws?token=…`, and `http` -> `ws` for a
-    /// development server.
-    nonisolated static func socketURL(fileID: String, token: String, baseURL: String? = nil) -> URL? {
+    /// `https://host` -> `wss://host/api/v1/files/{id}/ws`, and `http` -> `ws` for a development
+    /// server. The token goes in a header: addresses end up in logs.
+    nonisolated static func socketRequest(fileID: String, token: String, baseURL: String? = nil) -> URLRequest? {
         let base = baseURL
             ?? UserDefaults.standard.string(forKey: AuthService.serverHostKey)
             ?? AuthService.defaultHost
@@ -288,11 +286,9 @@ final class FileEventsClient: NSObject, ObservableObject {
         default: return nil
         }
         components.path = "/api/v1/files/\(fileID)/ws"
-        // Set as an already-encoded query on purpose. The server pulls the token out by slicing the
-        // raw query string (`src/shared/file_events/api.rs`) and never percent-decodes it, so a
-        // token this end helpfully escaped would arrive as gibberish and fail validation. A JWT is
-        // base64url — `A-Z a-z 0-9 - _ .` — so there is nothing in it that needs escaping.
-        components.percentEncodedQuery = "token=\(token)"
-        return components.url
+        guard let url = components.url else { return nil }
+        var request = URLRequest(url: url)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        return request
     }
 }
