@@ -65,8 +65,8 @@ struct NotesView: View {
                                 Text(section.rawValue).tag(section)
                             }
                         }
-                        .pickerStyle(.segmented)
-                        .frame(maxWidth: 400)
+                        // Not segments: five of them don't fit a phone, and were cut to "My…" and "Sha…".
+                        .pickerStyle(.menu)
                     }
                 }
                 // A folder (or tag) pushed under one section has no meaning under the next, so

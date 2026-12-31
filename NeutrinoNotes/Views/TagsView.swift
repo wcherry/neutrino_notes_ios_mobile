@@ -1,4 +1,5 @@
 import SwiftUI
+import NeutrinoUI
 
 // MARK: - TagsView
 
@@ -25,7 +26,7 @@ struct TagsView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if tagsService.tags.isEmpty {
-                emptyStateView
+                CenteredScrollView { emptyStateView }
             } else {
                 tagList
             }
@@ -148,6 +149,7 @@ struct TagsView: View {
                 Spacer()
                 Image(systemName: "tag")
                     .font(.system(size: 60))
+                    .accessibilityHidden(true)
                     .foregroundStyle(.secondary)
                 Text("No Tags Yet")
                     .font(.title2)

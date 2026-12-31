@@ -1,5 +1,6 @@
 import SwiftUI
 import Sodium
+import NeutrinoUI
 
 // MARK: - VersionCompareView
 
@@ -134,6 +135,7 @@ struct VersionCompareView: View {
             VStack(spacing: 16) {
                 Image(systemName: "exclamationmark.triangle")
                     .font(.system(size: 48))
+                    .accessibilityHidden(true)
                     .foregroundStyle(.secondary)
                 Text(loadError)
                     .font(.subheadline)
@@ -159,6 +161,7 @@ struct VersionCompareView: View {
                 VStack(spacing: 8) {
                     Image(systemName: "equal.circle")
                         .font(.system(size: 40))
+                        .accessibilityHidden(true)
                         .foregroundStyle(.secondary)
                     Text("These versions are identical.")
                         .font(.subheadline)
@@ -181,7 +184,7 @@ struct VersionCompareView: View {
     private func summaryBar(added: Int, removed: Int) -> some View {
         HStack(spacing: 12) {
             Text(base.longTitle)
-                .lineLimit(1)
+                .lineLimitUnlessLarge(1)
             Spacer(minLength: 8)
             Text("+\(added)")
                 .foregroundStyle(.green)

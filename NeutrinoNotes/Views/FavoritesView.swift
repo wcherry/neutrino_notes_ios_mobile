@@ -1,4 +1,5 @@
 import SwiftUI
+import NeutrinoUI
 import NeutrinoCore
 
 // MARK: - FavoritesView
@@ -32,7 +33,7 @@ struct FavoritesView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if notesDriveService.starredItems.isEmpty {
-                emptyStateView
+                CenteredScrollView { emptyStateView }
             } else {
                 itemList
             }
@@ -112,6 +113,7 @@ struct FavoritesView: View {
                 Spacer()
                 Image(systemName: "star")
                     .font(.system(size: 60))
+                    .accessibilityHidden(true)
                     .foregroundStyle(.secondary)
                 Text("No Favorites Yet")
                     .font(.title2)

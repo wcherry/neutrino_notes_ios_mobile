@@ -1,5 +1,6 @@
 import SwiftUI
 import NeutrinoCore
+import NeutrinoUI
 
 // MARK: - OfflineView
 
@@ -23,7 +24,7 @@ struct OfflineView: View {
         Group {
             if FeatureFlags.offlineEditing {
                 if offlineStore.notes.isEmpty {
-                    emptyStateView
+                    CenteredScrollView { emptyStateView }
                 } else {
                     list
                 }
@@ -100,12 +101,12 @@ struct OfflineView: View {
             Image(systemName: offlineStore.pendingCount > 0 ? "clock.arrow.circlepath" : "checkmark.circle.fill")
                 .foregroundStyle(offlineStore.pendingCount > 0 ? Color.secondary : Color.green)
                 .font(.title3)
-                .frame(width: 28)
+                .frame(minWidth: 28)
         case .offline:
             Image(systemName: "wifi.slash")
                 .foregroundStyle(.secondary)
                 .font(.title3)
-                .frame(width: 28)
+                .frame(minWidth: 28)
         case .syncing:
             ProgressView()
                 .frame(width: 28)
@@ -113,7 +114,7 @@ struct OfflineView: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(.red)
                 .font(.title3)
-                .frame(width: 28)
+                .frame(minWidth: 28)
         }
     }
 
@@ -169,7 +170,7 @@ struct OfflineView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(note.name)
                 .font(.body)
-                .lineLimit(1)
+                .lineLimitUnlessLarge(1)
             HStack(spacing: 8) {
                 Button {
                     resolveKeepingLocal(note)
@@ -226,11 +227,11 @@ struct OfflineView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(note.name)
                     .font(.body)
-                    .lineLimit(1)
+                    .lineLimitUnlessLarge(1)
                 Text(downloadedSubtitle(for: note))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimitUnlessLarge(1)
             }
             Spacer()
             if note.pendingEdit != nil {
@@ -281,6 +282,7 @@ struct OfflineView: View {
                 Spacer()
                 Image(systemName: "arrow.down.circle")
                     .font(.system(size: 60))
+                    .accessibilityHidden(true)
                     .foregroundStyle(.secondary)
                 Text("No Notes Available Offline")
                     .font(.title2)

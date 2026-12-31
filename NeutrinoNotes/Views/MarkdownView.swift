@@ -122,7 +122,7 @@ struct MarkdownView: View {
                     HStack(spacing: 8) {
                         Image(systemName: link.systemImage)
                             .foregroundStyle(.secondary)
-                            .frame(width: 20)
+                            .frame(minWidth: 20)
                         Text(link.displayTitle)
                             .font(.subheadline)
                             .multilineTextAlignment(.leading)

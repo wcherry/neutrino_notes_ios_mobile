@@ -1,4 +1,5 @@
 import SwiftUI
+import NeutrinoUI
 
 // MARK: - NoteRowView
 
@@ -25,9 +26,6 @@ struct NoteRowView: View {
     /// Epic 12: whether this item is pinned on *this device*. Passed in rather than read from
     /// `PinStore` so the row stays a plain value-driven view, as with `offlineBadge`.
     var isPinned: Bool = false
-    /// Epic 22: folders shared *with* this account can't be opened — Drive's folder listings are
-    /// owner-scoped — so their rows drop the chevron rather than promise a screen that 404s.
-    var showsDisclosure: Bool = true
     /// Where the item lives, shown ahead of its size and date. Set only for search results, which
     /// gather items from every folder; a folder listing doesn't need it.
     var location: String? = nil
@@ -72,11 +70,11 @@ struct NoteRowView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(item.name)
                 .font(.body)
-                .lineLimit(1)
+                .lineLimitUnlessLarge(1)
             Text(subtitleText)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .lineLimitUnlessLarge(1)
         }
     }
 
@@ -121,12 +119,6 @@ struct NoteRowView: View {
                     .accessibilityLabel("Shared with you")
             }
             offlineBadgeView
-            if item.type == .folder && showsDisclosure {
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
         }
     }
 

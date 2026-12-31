@@ -1,4 +1,5 @@
 import SwiftUI
+import NeutrinoUI
 import NeutrinoCore
 
 // MARK: - RecentsView
@@ -33,7 +34,7 @@ struct RecentsView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if notesDriveService.recentItems.isEmpty {
-                emptyStateView
+                CenteredScrollView { emptyStateView }
             } else {
                 noteList
             }
@@ -93,6 +94,7 @@ struct RecentsView: View {
                 Spacer()
                 Image(systemName: "clock")
                     .font(.system(size: 60))
+                    .accessibilityHidden(true)
                     .foregroundStyle(.secondary)
                 Text("Nothing Recent")
                     .font(.title2)

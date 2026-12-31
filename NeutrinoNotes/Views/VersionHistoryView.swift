@@ -160,12 +160,16 @@ struct VersionHistoryView: View {
         .onTapGesture {
             comparison = Comparison(version: version)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { comparison = Comparison(version: version) }
     }
 
     private func messageView(icon: String, message: String, actionTitle: String?, action: (() -> Void)?) -> some View {
         VStack(spacing: 16) {
             Image(systemName: icon)
                 .font(.system(size: 48))
+                .accessibilityHidden(true)
                 .foregroundStyle(.secondary)
             Text(message)
                 .font(.subheadline)

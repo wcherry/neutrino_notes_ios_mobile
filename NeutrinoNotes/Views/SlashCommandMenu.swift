@@ -58,7 +58,7 @@ struct SlashCommandMenu: View {
             Image(systemName: format.systemImage)
                 .font(.system(size: 15))
                 .foregroundStyle(.secondary)
-                .frame(width: 20)
+                .frame(minWidth: 20)
             Text(format.title)
                 .font(.subheadline)
                 .foregroundStyle(.primary)

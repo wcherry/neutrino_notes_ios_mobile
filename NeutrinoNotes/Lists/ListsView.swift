@@ -77,7 +77,7 @@ struct ListsView: View {
         HStack {
             Image(systemName: entry.isShared ? "person.2" : "checklist")
                 .foregroundStyle(.tint)
-                .frame(width: 32)
+                .frame(minWidth: 32)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.name)

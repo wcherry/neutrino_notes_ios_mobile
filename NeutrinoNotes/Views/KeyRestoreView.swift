@@ -68,6 +68,7 @@ struct KeyRestoreView: View {
 
                 Section("Recovery kit") {
                     TextEditor(text: $kitText)
+                        .accessibilityLabel("Recovery kit")
                         .frame(minHeight: 110)
                         .font(.system(.footnote, design: .monospaced))
                         .autocorrectionDisabled()
