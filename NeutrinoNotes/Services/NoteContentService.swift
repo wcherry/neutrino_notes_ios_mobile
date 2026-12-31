@@ -252,9 +252,8 @@ final class NoteContentService: ObservableObject {
     /// Stores `jpeg` as the note's Drive preview — the picture of its first page the Drive grid
     /// shows.
     ///
-    /// Unlike the content it is not encrypted: the server cannot draw a note it cannot read, so the
-    /// preview is the one picture of it that is stored in the clear, exactly like the thumbnail an
-    /// upload carries.
+    /// Sealed with the file's own key, like the content. A file without a key has readable content, and
+    /// its preview is readable too.
     func setPreview(_ jpeg: Data, for fileID: String) async throws {
         let token = try await authorizedToken()
         guard let url = URL(string: baseURL + DriveThumbnail.path(fileID: fileID)) else {
@@ -262,7 +261,11 @@ final class NoteContentService: ObservableObject {
         }
         var request = URLRequest(url: url)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        DriveThumbnail.prepare(&request, jpeg: jpeg)
+        var picture = jpeg
+        if let key = try await sealedFileKey(for: fileID) {
+            picture = try SealedThumbnail.seal(jpeg, dek: await unsealDEK(key.sealed, keyVersion: key.keyVersion))
+        }
+        DriveThumbnail.prepare(&request, jpeg: picture)
         let response: URLResponse
         do {
             (_, response) = try await URLSession.shared.data(for: request)
