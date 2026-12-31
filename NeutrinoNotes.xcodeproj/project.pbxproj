@@ -80,6 +80,7 @@
 		8C01A0519EE1B93729B048B2 /* NotePreviewerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A486868878E1176CA91EFA5B /* NotePreviewerTests.swift */; };
 		8E724C10DEE1E1EF712ED986 /* NoteRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEF463D7D61181AD42E68F40 /* NoteRouter.swift */; };
 		8F49471B2AC8E2DDDE346F68 /* NoteRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07767C25CC550A18FB857469 /* NoteRowView.swift */; };
+		8FA38C81B36BB185172F45AB /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8FAE845488833FCA922F546F /* PrivacyInfo.xcprivacy */; };
 		92A3AF9C1170EC51CAF8F0D7 /* LinksServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A442D04B675A4E093413CE01 /* LinksServiceTests.swift */; };
 		96317674A393263234FAF04B /* WikiLinkIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8E0D35B0FC38BB9FA175E9A /* WikiLinkIndex.swift */; };
 		978C07397EE3ED42B7A02035 /* BiometricAuthenticator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7B5960AF788D52467140506 /* BiometricAuthenticator.swift */; };
@@ -235,6 +236,7 @@
 		8D050897AB6922400F6B27C6 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		8E9816CD692B298D20A710B5 /* OrganizationViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrganizationViewTests.swift; sourceTree = "<group>"; };
 		8E9CA24B3D8E39829A05C0B4 /* NotePreviewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotePreviewer.swift; sourceTree = "<group>"; };
+		8FAE845488833FCA922F546F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		9094FCFDBD099267EC4325A7 /* VersionHistoryViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VersionHistoryViewTests.swift; sourceTree = "<group>"; };
 		9129FE6A0678C4F2E85575B9 /* ContentViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentViewTests.swift; sourceTree = "<group>"; };
 		92728C320266F7F418CF8B6A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -480,6 +482,7 @@
 				F9F6C01C3DABE7A021C65297 /* Info.plist */,
 				3CEA78BAB9CE204E52B2D38E /* NeutrinoNotes.entitlements */,
 				7219A737528AEE2A68BD1328 /* NeutrinoNotesApp.swift */,
+				8FAE845488833FCA922F546F /* PrivacyInfo.xcprivacy */,
 				D4CFD9A7EFBAF4D8E8C83BB9 /* Config */,
 				5DAF3A03D975868EE4CD0585 /* Models */,
 				F082EA648FEAFE514ADBF5C9 /* Printing */,
@@ -612,6 +615,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4BF982C6CD5A9438D8628DB1 /* Assets.xcassets in Resources */,
+				8FA38C81B36BB185172F45AB /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
